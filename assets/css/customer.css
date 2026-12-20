@@ -1406,3 +1406,50 @@ a.dashboard-card:hover {
     opacity: 0.55;
     cursor: not-allowed;
 }
+
+/* Institutional details inside the dark welcome banner */
+.welcome-copy .account-detail > span {
+    color: #d8eaf6;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.welcome-copy .account-detail strong {
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.welcome-copy .account-detail small {
+    color: #b9e6d0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* Final fix: ensure institutional name is visible in welcome banner */
+.welcome-banner .welcome-copy .account-detail strong {
+    color: #ffffff !important;
+}
+
+.welcome-banner .welcome-copy .account-detail > span {
+    color: #d8eaf6 !important;
+}
+
+.welcome-banner .welcome-copy .account-detail small {
+    color: #b9e6d0 !important;
+}
+
+
+/* Final fix: ensure institutional name is visible in welcome banner */
+.welcome-banner .welcome-copy .account-detail strong {
+    color: #ffffff !important;
+}
+
+.welcome-banner .welcome-copy .account-detail > span {
+    color: #d8eaf6 !important;
+}
+
+.welcome-banner .welcome-copy .account-detail small {
+    color: #b9e6d0 !important;
+}

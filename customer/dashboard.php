@@ -59,6 +59,9 @@ $firstName = $nameParts[0] ?? "Customer";
 $safeFirstName = e($firstName);
 
 $userId = (int) $_SESSION["user_id"];
+$accountType = $_SESSION["account_type"] ?? "individual";
+$institutionName = "";
+$institutionStatus = "";
 
 $cart = $_SESSION["cart"] ?? [];
 $cartLines = 0;
@@ -79,6 +82,30 @@ $unreadCount = 0;
 $dataError = false;
 
 try {
+    // Retrieve the customer's account and linked institution.
+    $accountStmt = $pdo->prepare("
+        SELECT u.account_type, u.facility_name_requested,
+               f.name AS facility_name
+        FROM users u
+        LEFT JOIN facilities f ON f.id = u.facility_id
+        WHERE u.id = ?
+        LIMIT 1
+    ");
+    $accountStmt->execute([$userId]);
+    $accountDetails = $accountStmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($accountDetails) {
+        $accountType = $accountDetails["account_type"];
+
+        if (!empty($accountDetails["facility_name"])) {
+            $institutionName = $accountDetails["facility_name"];
+            $institutionStatus = "Approved facility";
+        } elseif (!empty($accountDetails["facility_name_requested"])) {
+            $institutionName = $accountDetails["facility_name_requested"];
+            $institutionStatus = "Awaiting facility review";
+        }
+    }
+
     // Cart summary: only count products that are still available.
     if (is_array($cart) && !empty($cart)) {
         $ids = array_map("intval", array_keys($cart));
@@ -151,7 +178,7 @@ $onTheWay = $statusCounts["dispatched"] + $statusCounts["in_transit"];
 
     <title>My Dashboard | Human Matrix</title>
 
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261220-2">
 </head>
 
 <body class="customer-dashboard-page">
@@ -192,10 +219,23 @@ renderLogoutForm(
                 <h1>Welcome back, <?= $safeFirstName; ?>! <span aria-hidden="true">👋</span></h1>
 
                 <p>
-                    We're glad to have you here. Browse medical equipment,
-                    place orders for your facility and follow them through
-                    to delivery.
+                    <?php if ($accountType === "institutional"): ?>
+                        Welcome to your institutional account.
+                        Browse medical equipment, request quotations and
+                        manage your institution's equipment orders.
+                    <?php else: ?>
+                        We're glad to have you here. Browse medical equipment,
+                        manage your personal orders and follow deliveries.
+                    <?php endif; ?>
                 </p>
+
+                <?php if ($accountType === "institutional"): ?>
+                    <div class="account-detail" style="margin-top:12px;">
+                        <span>Registered institution</span>
+                        <strong><?= e($institutionName !== "" ? $institutionName : "Institution details unavailable") ?></strong>
+                        <small><?= e($institutionStatus) ?></small>
+                    </div>
+                <?php endif; ?>
 
                 <a href="product.php" class="welcome-button">
                     Browse Equipment <span aria-hidden="true">→</span>
@@ -461,6 +501,18 @@ renderLogoutForm(
                     <span>Account role</span>
                     <strong><?= $safeRole; ?></strong>
                 </div>
+
+                <div class="account-detail">
+                    <span>Account type</span>
+                    <strong><?= e(ucfirst($accountType)) ?></strong>
+                </div>
+
+                <?php if ($accountType === "institutional"): ?>
+                    <div class="account-detail">
+                        <span>Institution</span>
+                        <strong><?= e($institutionName !== "" ? $institutionName : "Not yet linked") ?></strong>
+                    </div>
+                <?php endif; ?>
 
                 <div class="account-detail">
                     <span>Session status</span>
