@@ -178,7 +178,7 @@ $onTheWay = $statusCounts["dispatched"] + $statusCounts["in_transit"];
 
     <title>My Dashboard | Human Matrix</title>
 
-    <link rel="stylesheet" href="../assets/css/customer.css?v=20261220-2">
+   <link rel="stylesheet" href="../assets/css/customer.css?v=20261220-4">
 </head>
 
 <body class="customer-dashboard-page">
@@ -186,8 +186,9 @@ $onTheWay = $statusCounts["dispatched"] + $statusCounts["in_transit"];
     <header class="dashboard-header">
 
         <a href="../index.php" class="dashboard-brand">
-            <span class="brand-icon">HM</span>
-                        <span>Human Matrix<small style="display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.85;">Advanced Medical Services</small></span>
+            <img src="../assets/images/humanmatrix-logo.png"
+                 alt="HumanMatrix Advanced Medical Devices"
+                 class="dashboard-logo">
         </a>
 
         <nav class="dashboard-nav" aria-label="Main navigation">

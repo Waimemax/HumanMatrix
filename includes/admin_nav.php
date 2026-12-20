@@ -13,8 +13,11 @@ if (isset($pdo) && $pdo instanceof PDO && isset($_SESSION["user_id"])) {
 
 <aside class="admin-sidebar">
     <div class="sidebar-brand">
-                <h2>Human Matrix</h2>
-        <p style="margin:0;font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.85;">Advanced Medical Services</p>
+        <a href="/HumanMatrix/admin/dashboard.php" class="admin-brand-link">
+            <img src="/HumanMatrix/assets/images/humanmatrix-logo.png"
+                 alt="HumanMatrix Advanced Medical Devices"
+                 class="admin-brand-logo">
+        </a>
         <p>Administration</p>
     </div>
 

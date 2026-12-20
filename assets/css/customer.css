@@ -1453,3 +1453,270 @@ a.dashboard-card:hover {
 .welcome-banner .welcome-copy .account-detail small {
     color: #b9e6d0 !important;
 }
+
+/* =========================================
+   HUMANMATRIX RED & GREEN DASHBOARD THEME
+   ========================================= */
+
+.customer-dashboard-page {
+    background: #F5F7F8;
+    color: #183247;
+}
+
+/* Dashboard header */
+.customer-dashboard-page .dashboard-header {
+    background: #FFFFFF;
+    border-bottom: 3px solid #2B723A;
+    box-shadow: 0 3px 12px rgba(27, 49, 65, 0.05);
+}
+
+.customer-dashboard-page .dashboard-brand {
+    color: #183247;
+}
+
+.customer-dashboard-page .dashboard-brand .brand-icon {
+    background: #BA1818;
+    color: #FFFFFF;
+}
+
+.customer-dashboard-page .dashboard-nav a:hover {
+    color: #2B723A;
+}
+
+.customer-dashboard-page .dashboard-nav .dashboard-logout {
+    border-color: #BA1818;
+    color: #BA1818;
+    background: #FFFFFF;
+}
+
+.customer-dashboard-page .dashboard-nav .dashboard-logout:hover {
+    background: #BA1818;
+    color: #FFFFFF;
+}
+
+/* Welcome banner */
+.customer-dashboard-page .welcome-banner {
+    background:
+        radial-gradient(circle at 90% 10%, rgba(186, 24, 24, 0.25), transparent 30%),
+        linear-gradient(120deg, #183F27, #2B723A 72%, #397D47);
+    box-shadow: 0 12px 30px rgba(43, 114, 58, 0.14);
+}
+
+.customer-dashboard-page .welcome-label {
+    color: #F5D6D6;
+}
+
+.customer-dashboard-page .welcome-button {
+    background: #BA1818;
+    color: #FFFFFF;
+}
+
+.customer-dashboard-page .welcome-button:hover {
+    background: #9F1717;
+}
+
+/* Dashboard section headings */
+.customer-dashboard-page .dashboard-section-heading h2 {
+    color: #183247;
+}
+
+.customer-dashboard-page .dashboard-section-heading h2::after {
+    content: "";
+    display: block;
+    width: 42px;
+    height: 3px;
+    margin-top: 7px;
+    border-radius: 3px;
+    background: #BA1818;
+}
+
+/* Quick access cards */
+.customer-dashboard-page .dashboard-card {
+    border-color: #E6EBEF;
+    box-shadow: 0 4px 15px rgba(27, 49, 65, 0.05);
+}
+
+.customer-dashboard-page a.dashboard-card:hover {
+    border-color: #2B723A;
+    box-shadow: 0 12px 25px rgba(43, 114, 58, 0.10);
+}
+
+.customer-dashboard-page .equipment-icon {
+    background: #E7F1E9;
+    color: #2B723A;
+}
+
+.customer-dashboard-page .orders-icon {
+    background: #F9E9E9;
+    color: #BA1818;
+}
+
+.customer-dashboard-page .profile-icon {
+    background: #EAF0ED;
+    color: #183247;
+}
+
+.customer-dashboard-page .dashboard-card h3 {
+    color: #183247;
+}
+
+.customer-dashboard-page .dashboard-card-link {
+    color: #2B723A;
+}
+
+.customer-dashboard-page .dashboard-card-link:hover {
+    color: #BA1818;
+}
+
+/* Account information */
+.customer-dashboard-page .account-panel {
+    border-color: #E6EBEF;
+}
+
+.customer-dashboard-page .account-avatar {
+    background: #E7F1E9;
+    color: #2B723A;
+}
+
+.customer-dashboard-page .account-panel-heading h2 {
+    color: #183247;
+}
+
+.customer-dashboard-page .account-detail .session-active {
+    color: #2B723A;
+}
+
+/* Institutional details remain readable on green banner */
+.customer-dashboard-page .welcome-banner .welcome-copy .account-detail strong {
+    color: #FFFFFF !important;
+}
+
+.customer-dashboard-page .welcome-banner .welcome-copy .account-detail > span {
+    color: #F5EAEA !important;
+}
+
+.customer-dashboard-page .welcome-banner .welcome-copy .account-detail small {
+    color: #D9F0DE !important;
+}
+
+
+/* =========================================
+   HUMANMATRIX AUTHENTICATION BRAND THEME
+   ========================================= */
+
+.auth-page {
+    background: #F5F7F8;
+    color: #183247;
+}
+
+/* Branding panel */
+.auth-page .auth-brand-panel {
+    background:
+        linear-gradient(
+            120deg,
+            rgba(24, 63, 39, 0.94),
+            rgba(43, 114, 58, 0.78) 60%,
+            rgba(24, 63, 39, 0.72)
+        ),
+        radial-gradient(circle at 85% 15%, rgba(186, 24, 24, 0.22), transparent 35%),
+        url("../images/auth-medical-bg.png") center center / cover no-repeat;
+}
+
+.auth-page .brand-icon {
+    background: #BA1818;
+    color: #FFFFFF;
+}
+
+.auth-page .brand-tag {
+    color: #F5D6D6;
+}
+
+.auth-page .benefit-icon {
+    color: #D9F0DE;
+    border-color: rgba(255,255,255,0.4);
+}
+
+/* Form panel */
+.auth-page .auth-form-panel {
+    background: #FFFFFF;
+}
+
+.auth-page .form-eyebrow {
+    color: #2B723A;
+}
+
+.auth-page .auth-form-container h2 {
+    color: #183247;
+}
+
+.auth-page .auth-form input:focus {
+    border-color: #2B723A;
+    box-shadow: 0 0 0 3px rgba(43,114,58,0.12);
+}
+
+/* Password visibility */
+.auth-page .password-toggle {
+    color: #2B723A;
+}
+
+/* Main authentication button */
+.auth-page .auth-form .auth-submit {
+    background: linear-gradient(100deg, #2B723A, #397D47);
+    box-shadow: 0 5px 12px rgba(43,114,58,0.18);
+}
+
+.auth-page .auth-form .auth-submit:hover {
+    background: linear-gradient(100deg, #245F31, #2B723A);
+    box-shadow: 0 8px 18px rgba(43,114,58,0.25);
+}
+
+/* Links */
+.auth-page .auth-switch a,
+.auth-page .success-login-link a {
+    color: #BA1818;
+}
+
+.auth-page .auth-switch a:hover,
+.auth-page .success-login-link a:hover {
+    color: #9F1717;
+}
+
+/* Successful registration message */
+.auth-page .auth-message.auth-success {
+    border-color: #B9DCC0;
+    background: #EFF7F0;
+    color: #245F31;
+}
+
+/* Mobile branding */
+@media (max-width: 800px) {
+    .auth-page .mobile-brand {
+        color: #183247;
+    }
+
+    .auth-page .mobile-brand .brand-icon {
+        background: #BA1818;
+        color: #FFFFFF;
+    }
+}
+
+/* HumanMatrix logo in customer dashboard */
+.customer-dashboard-page .dashboard-logo {
+    display: block;
+    width: 190px;
+    max-width: 100%;
+    height: 55px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.customer-dashboard-page .dashboard-brand {
+    gap: 0;
+}
+
+@media (max-width: 600px) {
+    .customer-dashboard-page .dashboard-logo {
+        width: 165px;
+        height: 48px;
+    }
+}
