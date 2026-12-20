@@ -96,7 +96,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
-        $sql = "SELECT id, full_name, email, password, role, status
+        $sql = "SELECT id, full_name, email, password, role, status,
+                       account_type, facility_id
                 FROM users
                 WHERE email = ?
                 LIMIT 1";
@@ -129,6 +130,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $_SESSION["full_name"] = $user["full_name"];
             $_SESSION["email"] = $user["email"];
             $_SESSION["role"] = $user["role"];
+            $_SESSION["account_type"] = $user["account_type"];
+            $_SESSION["facility_id"] = $user["facility_id"];
 
             if ($user["role"] === "admin") {
 
