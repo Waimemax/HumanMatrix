@@ -59,34 +59,50 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $_POST["category_id"] ?? "",
             FILTER_VALIDATE_INT
         );
-        $description = trim($_POST["description"] ?? "");
-        $price = trim($_POST["price"] ?? "");
-        $stock = filter_var(
-            $_POST["stock_quantity"] ?? "",
-            FILTER_VALIDATE_INT
-        );
+       $description = trim($_POST["description"] ?? "");
+$pricing_type = $_POST["pricing_type"] ?? "fixed";
+$price = trim($_POST["price"] ?? "");
+
+if (!in_array($pricing_type, ["fixed", "quotation"], true)) {
+    $error = "Please select a valid pricing method.";
+}
+
+if ($pricing_type === "quotation" && $price === "") {
+    $price = "0.00";
+}
+
+$stock = filter_var(
+    $_POST["stock_quantity"] ?? "",
+    FILTER_VALIDATE_INT
+);
         $image = trim($_POST["image"] ?? "");
         $specifications = trim($_POST["specifications"] ?? "");
         $status = $_POST["status"] ?? "";
 
         if (
-            $name === "" ||
-            strlen($name) > 150 ||
-            $category_id === false ||
-            $category_id === null ||
-            $category_id < 1 ||
+    $name === "" ||
+    strlen($name) > 150 ||
+    $category_id === false ||
+    $category_id === null ||
+    $category_id < 1 ||
+    !in_array($pricing_type, ["fixed", "quotation"], true) ||
+    (
+        $pricing_type === "fixed" &&
+        (
             !is_numeric($price) ||
             !is_finite((float) $price) ||
             (float) $price < 0 ||
-            !preg_match('/^\d{1,10}(\.\d{1,2})?$/', $price) ||
-            $stock === false ||
-            $stock === null ||
-            $stock < 0 ||
-            !in_array($status, ["active", "inactive"], true) ||
-            strlen($image) > 255
-        ) {
-            $error = "Please enter valid product details in all required fields.";
-        } else {
+            !preg_match('/^\d{1,10}(\.\d{1,2})?$/', $price)
+        )
+    ) ||
+    $stock === false ||
+    $stock === null ||
+    $stock < 0 ||
+    !in_array($status, ["active", "inactive"], true) ||
+    strlen($image) > 255
+) {
+    $error = "Please enter valid product details in all required fields.";
+}else {
             $check = $pdo->prepare(
                 "SELECT id FROM categories WHERE id = ?"
             );
@@ -97,29 +113,30 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } else {
                 try {
                     $update = $pdo->prepare(
-                        "UPDATE products
-                         SET category_id = ?,
-                             name = ?,
-                             description = ?,
-                             price = ?,
-                             stock_quantity = ?,
-                             image = ?,
-                             specifications = ?,
-                             status = ?
-                         WHERE id = ?"
-                    );
-
-                    $update->execute([
-                        $category_id,
-                        $name,
-                        $description !== "" ? $description : null,
-                        $price,
-                        $stock,
-                        $image !== "" ? $image : null,
-                        $specifications !== "" ? $specifications : null,
-                        $status,
-                        $id
-                    ]);
+    "UPDATE products
+     SET category_id = ?,
+         name = ?,
+         description = ?,
+         price = ?,
+         pricing_type = ?,
+         stock_quantity = ?,
+         image = ?,
+         specifications = ?,
+         status = ?
+     WHERE id = ?"
+);
+                   $update->execute([
+    $category_id,
+    $name,
+    $description !== "" ? $description : null,
+    $price,
+    $pricing_type,
+    $stock,
+    $image !== "" ? $image : null,
+    $specifications !== "" ? $specifications : null,
+    $status,
+    $id
+]);
 
                     header("Location: products.php?edited=1");
                     exit;
@@ -135,6 +152,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $product["category_id"] = $category_id ?: $product["category_id"];
         $product["description"] = $description;
         $product["price"] = $price;
+        $product["pricing_type"] = $pricing_type;
         $product["stock_quantity"] = $stock !== false && $stock !== null
             ? $stock : $product["stock_quantity"];
         $product["image"] = $image;
@@ -199,12 +217,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         </select>
                     </div>
 
-                    <div class="form-group">
-                        <label for="price">Price (KES) *</label>
-                        <input type="number" id="price" name="price"
-                               min="0" max="9999999999.99" step="0.01"
-                               value="<?= e($product["price"]) ?>" required>
-                    </div>
+                  <div class="form-group">
+    <label for="pricing_type">Pricing Method *</label>
+    <select id="pricing_type" name="pricing_type" required>
+        <option value="fixed"
+            <?= ($product["pricing_type"] ?? "fixed") === "fixed" ? "selected" : "" ?>>
+            Fixed Price
+        </option>
+        <option value="quotation"
+            <?= ($product["pricing_type"] ?? "fixed") === "quotation" ? "selected" : "" ?>>
+            Quotation Required
+        </option>
+    </select>
+</div>
+
+<div class="form-group">
+    <label for="price">Price (KES)</label>
+    <input type="number" id="price" name="price"
+           min="0" max="9999999999.99" step="0.01"
+           value="<?= e($product["price"]) ?>"
+           placeholder="Enter price where applicable">
+    <small>Leave blank when quotation is required.</small>
+</div>
 
                     <div class="form-group">
                         <label for="stock_quantity">Stock Quantity *</label>

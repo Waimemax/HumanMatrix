@@ -41,7 +41,8 @@ $unreadCount = 0;
 try {
     $stmt = $pdo->prepare("
         SELECT p.id, p.name, p.description, p.specifications, p.price,
-               p.stock_quantity, p.image, c.name AS category_name
+       p.pricing_type, p.stock_quantity, p.image,
+       c.name AS category_name
         FROM products p
         INNER JOIN categories c ON p.category_id = c.id
         WHERE p.id = :id AND p.status = 'active'
@@ -162,9 +163,13 @@ if ($product) {
                     <p class="catalogue-category"><?= e($product["category_name"]) ?></p>
                     <h2 style="margin:4px 0 12px;"><?= e($product["name"]) ?></h2>
 
-                    <p class="catalogue-price" style="font-size:1.5em; margin:0 0 6px;">
-                        KSh <?= number_format((float) $product["price"], 2) ?>
-                    </p>
+                   <p class="catalogue-price" style="font-size:1.5em; margin:0 0 6px;">
+    <?php if (($product["pricing_type"] ?? "fixed") === "quotation"): ?>
+        Contact for Price
+    <?php else: ?>
+        KSh <?= number_format((float) $product["price"], 2) ?>
+    <?php endif; ?>
+</p>
 
                     <p>
                         <span class="stock-badge <?= $inStock ? "in-stock" : "out-stock" ?>" style="position:static;">
@@ -175,6 +180,7 @@ if ($product) {
                         </span>
                     </p>
 
+                    <?php if (($product["pricing_type"] ?? "fixed") === "fixed"): ?>
                     <form action="../cart/add.php" method="POST" class="cart-add-form">
                         <input type="hidden" name="csrf_token" value="<?= e($_SESSION["csrf_token"]) ?>">
                         <input type="hidden" name="product_id" value="<?= (int) $product["id"] ?>">
@@ -188,6 +194,12 @@ if ($product) {
                             <?= $inStock ? "Add to Cart" : "Out of Stock" ?>
                         </button>
                     </form>
+                    <?php else: ?>
+    <p>
+        <strong>Quotation required.</strong>
+        Contact HumanMatrix for pricing and availability.
+    </p>
+<?php endif; ?>
                 </div>
             </div>
 

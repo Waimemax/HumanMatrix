@@ -74,9 +74,10 @@ try {
         SELECT
             p.id,
             p.name,
-            p.description,
-            p.price,
-            p.stock_quantity,
+p.description,
+p.price,
+p.pricing_type,
+p.stock_quantity,
             p.image,
             c.name AS category_name
         FROM products p
@@ -332,18 +333,22 @@ try {
                             </p>
 
                             <div class="catalogue-card-footer">
-                                <div>
-                                    <span class="price-label">Price</span>
-                                    <p class="catalogue-price">
-                                        KSh <?= number_format((float) $product["price"], 2) ?>
-                                    </p>
-                                </div>
-
+                             <div>
+    <span class="price-label">Price</span>
+    <p class="catalogue-price">
+        <?php if (($product["pricing_type"] ?? "fixed") === "quotation"): ?>
+            Contact for Price
+        <?php else: ?>
+            KSh <?= number_format((float) $product["price"], 2) ?>
+        <?php endif; ?>
+    </p>
+</div>
                                 <span class="stock-quantity">
                                     <?= (int) $product["stock_quantity"] ?> available
                                 </span>
                             </div>
                         </div>
+                        <?php if (($product["pricing_type"] ?? "fixed") === "fixed"): ?>
                         <form action="../cart/add.php" method="POST" class="cart-add-form">
     <input
         type="hidden"
@@ -376,6 +381,13 @@ try {
         <?= $inStock ? "Add to Cart" : "Out of Stock" ?>
     </button>
 </form>
+
+<?php else: ?>
+    <p>
+        <strong>Quotation required.</strong>
+        Contact HumanMatrix for pricing and availability.
+    </p>
+<?php endif; ?>
 
                     </article>
                 <?php endforeach; ?>

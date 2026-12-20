@@ -53,6 +53,7 @@ CREATE TABLE products (
     name VARCHAR(150) NOT NULL,
     description TEXT,
     price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    pricing_type ENUM('fixed', 'quotation') NOT NULL DEFAULT 'fixed',
     stock_quantity INT UNSIGNED NOT NULL DEFAULT 0,
     image VARCHAR(255) DEFAULT NULL,
     specifications TEXT,
