@@ -40,7 +40,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     FILTER_VALIDATE_INT
                 );
                 $description = trim($_POST["description"] ?? "");
-                $price = trim($_POST["price"] ?? "");
+                $pricing_type = $_POST["pricing_type"] ?? "fixed";
+$price = trim($_POST["price"] ?? "");
+
+if (!in_array($pricing_type, ["fixed", "quotation"], true)) {
+    throw new RuntimeException("Please select a valid pricing method.");
+}
+
+if ($pricing_type === "quotation" && $price === "") {
+    $price = "0.00";
+}
                 $stock = filter_var(
                     $_POST["stock_quantity"] ?? "",
                     FILTER_VALIDATE_INT
@@ -48,24 +57,29 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $image = null;
                 $specifications = trim($_POST["specifications"] ?? "");
 
-                if (
-                    $name === "" ||
-                    strlen($name) > 150 ||
-                    $category_id === false ||
-                    $category_id === null ||
-                    $category_id < 1 ||
-                    !is_numeric($price) ||
-                    !is_finite((float) $price) ||
-                    (float) $price < 0 ||
-                    !preg_match('/^\d{1,10}(\.\d{1,2})?$/', $price) ||
-                    $stock === false ||
-                    $stock === null ||
-                    $stock < 0
-                ) {
-                    throw new RuntimeException(
-                        "Enter a valid name, category, price and stock quantity."
-                    );
-                }
+               if (
+    $name === "" ||
+    strlen($name) > 150 ||
+    $category_id === false ||
+    $category_id === null ||
+    $category_id < 1 ||
+    (
+        $pricing_type === "fixed" &&
+        (
+            !is_numeric($price) ||
+            !is_finite((float) $price) ||
+            (float) $price < 0 ||
+            !preg_match('/^\d{1,10}(\.\d{1,2})?$/', $price)
+        )
+    ) ||
+    $stock === false ||
+    $stock === null ||
+    $stock < 0
+) {
+    throw new RuntimeException(
+        "Enter valid product details, including a price where applicable."
+    );
+}
 
             // Handle image upload manually if necessary.
                 /*if (strlen($image) > 255) {
@@ -134,21 +148,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
                 $stmt = $pdo->prepare(
-                    "INSERT INTO products
-                    (category_id, name, description, price,
-                     stock_quantity, image, specifications, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'active')"
-                );
+    "INSERT INTO products
+    (category_id, name, description, price, pricing_type,
+     stock_quantity, image, specifications, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')"
+);
 
-                $stmt->execute([
-                    $category_id,
-                    $name,
-                    $description !== "" ? $description : null,
-                    $price,
-                    $stock,
-                    $image,
-                    $specifications !== "" ? $specifications : null
-                ]);
+$stmt->execute([
+    $category_id,
+    $name,
+    $description !== "" ? $description : null,
+    $price,
+    $pricing_type,
+    $stock,
+    $image,
+    $specifications !== "" ? $specifications : null
+]);
 
                 header("Location: products.php?added=1");
                 exit;
@@ -247,7 +262,7 @@ $categories = $categoryStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Load products and their category names.
 $productStmt = $pdo->query(
-    "SELECT p.id, p.name, p.description, p.price,
+    "SELECT p.id, p.name, p.description, p.price, p.pricing_type,
             p.stock_quantity, p.image, p.status, p.created_at,
             c.name AS category_name
      FROM products p
@@ -325,12 +340,22 @@ function e($value) {
                         </select>
                     </div>
 
-                    <div class="form-group">
-                        <label for="price">Price (KES) *</label>
-                        <input type="number" id="price" name="price"
-                               min="0" max="9999999999.99"
-                               step="0.01" required>
-                    </div>
+                   <div class="form-group">
+    <label for="pricing_type">Pricing Method *</label>
+    <select id="pricing_type" name="pricing_type" required>
+        <option value="fixed">Fixed Price</option>
+        <option value="quotation">Quotation Required</option>
+    </select>
+</div>
+
+<div class="form-group">
+    <label for="price">Price (KES)</label>
+    <input type="number" id="price" name="price"
+           min="0" max="9999999999.99"
+           step="0.01"
+           placeholder="Enter price where applicable">
+    <small>Leave blank when quotation is required.</small>
+</div>
 
                     <div class="form-group">
                         <label for="stock_quantity">Stock Quantity *</label>

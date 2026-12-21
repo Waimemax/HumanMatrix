@@ -25,19 +25,29 @@ body {
 
 .sidebar-brand {
     padding: 0 12px 24px;
-    border-bottom: 1px solid #355066;
+    border-bottom: 1px solid rgba(255,255,255,0.35);
     margin-bottom: 20px;
 }
 
-.sidebar-brand h2 {
-    margin: 0 0 8px;
-    font-size: 22px;
+.admin-brand-link {
+    display: block;
+    margin-bottom: 16px;
+}
+
+.admin-brand-logo {
+    display: block;
+    width: 190px;
+    max-width: 100%;
+    height: 65px;
+    object-fit: contain;
+    object-position: left center;
 }
 
 .sidebar-brand p {
     margin: 0;
     color: #12304A;
-    font-size: 18px;
+    font-size: 16px;
+    font-weight: 700;
 }
 
 .sidebar-nav {

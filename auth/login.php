@@ -96,7 +96,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
-        $sql = "SELECT id, full_name, email, password, role, status
+        $sql = "SELECT id, full_name, email, password, role, status,
+                       account_type, facility_id
                 FROM users
                 WHERE email = ?
                 LIMIT 1";
@@ -129,6 +130,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $_SESSION["full_name"] = $user["full_name"];
             $_SESSION["email"] = $user["email"];
             $_SESSION["role"] = $user["role"];
+            $_SESSION["account_type"] = $user["account_type"];
+            $_SESSION["facility_id"] = $user["facility_id"];
 
             if ($user["role"] === "admin") {
 
@@ -153,7 +156,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In | Human Matrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261220-5">
 </head>
 
 <body class="auth-page">
