@@ -57,8 +57,8 @@ require_once "../config/database.php";
 try {
     // Always verify the current product and stock in the database.
     $stmt = $pdo->prepare("
-        SELECT id, name, stock_quantity
-        FROM products
+        SELECT id, name, pricing_type, stock_quantity
+FROM products
         WHERE id = :id AND status = 'active'
         LIMIT 1
     ");
@@ -67,10 +67,16 @@ try {
     $product = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$product) {
-        $_SESSION["cart_message"] = "This product is unavailable.";
-        $_SESSION["cart_message_type"] = "error";
-    } else {
-        $availableStock = (int) $product["stock_quantity"];
+    $_SESSION["cart_message"] = "This product is unavailable.";
+    $_SESSION["cart_message_type"] = "error";
+
+} elseif ($product["pricing_type"] !== "fixed") {
+    $_SESSION["cart_message"] =
+        "This product requires a quotation. Please use the enquiry basket.";
+    $_SESSION["cart_message_type"] = "error";
+
+} else {
+    $availableStock = (int) $product["stock_quantity"];
 
         if ($availableStock < 1) {
             $_SESSION["cart_message"] = "This product is out of stock.";

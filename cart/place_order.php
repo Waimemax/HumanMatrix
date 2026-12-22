@@ -139,8 +139,8 @@ try {
     ksort($cart);
 
     $lockStmt = $pdo->prepare("
-        SELECT id, name, price, stock_quantity
-        FROM products
+        SELECT id, name, price, pricing_type, stock_quantity
+FROM products
         WHERE id = :id AND status = 'active'
         FOR UPDATE
     ");
@@ -160,6 +160,12 @@ try {
                 "An item in your cart is no longer available. Please review your cart."
             );
         }
+
+        if ($product["pricing_type"] !== "fixed") {
+    throw new RuntimeException(
+        "This product requires a quotation and cannot be purchased through the shopping cart. Please use the enquiry basket."
+    );
+}
 
         if ($quantity < 1 || $quantity > (int) $product["stock_quantity"]) {
             throw new RuntimeException(

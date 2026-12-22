@@ -272,7 +272,7 @@ renderLogoutForm(
 
                     <p>
                         Browse the equipment catalogue, check prices and
-                        see what is currently in stock.
+view product availability.
                     </p>
 
                     <span class="dashboard-card-link">
