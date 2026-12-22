@@ -358,11 +358,14 @@ function e($value) {
 </div>
 
                     <div class="form-group">
-                        <label for="stock_quantity">Stock Quantity *</label>
-                        <input type="number" id="stock_quantity"
-                               name="stock_quantity" min="0"
-                               max="4294967295" step="1" required>
-                    </div>
+    <label for="stock_quantity">Internal Stock Quantity *</label>
+    <input type="number" id="stock_quantity"
+           name="stock_quantity" min="0"
+           max="4294967295" step="1" required>
+    <small>
+        Used for internal inventory management. Customers will only see availability status.
+    </small>
+</div>
 
                     <div class="form-group">
                       <label for="image">Product Image (optional)</label>
@@ -410,7 +413,7 @@ function e($value) {
                             <th>Product</th>
                             <th>Category</th>
                             <th>Price</th>
-                            <th>Stock</th>
+                            <th>Availability</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -427,13 +430,13 @@ function e($value) {
                             </td>
                             <td><?= e($product["category_name"]) ?></td>
                             <td>KES <?= number_format((float) $product["price"], 2) ?></td>
-                            <td>
-                                <?php if ((int) $product["stock_quantity"] === 0): ?>
-                                    <span class="stock-empty">Out of stock</span>
-                                <?php else: ?>
-                                    <?= (int) $product["stock_quantity"] ?>
-                                <?php endif; ?>
-                            </td>
+                           <td>
+    <?php if ((int) $product["stock_quantity"] > 0): ?>
+        <span class="status-label active">Available</span>
+    <?php else: ?>
+        <span class="stock-empty">Out of Stock</span>
+    <?php endif; ?>
+</td>
                             <td>
                                 <span class="status-label <?= e($product["status"]) ?>">
                                     <?= e(ucfirst($product["status"])) ?>

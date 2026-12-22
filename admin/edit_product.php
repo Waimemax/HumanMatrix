@@ -240,14 +240,22 @@ $stock = filter_var(
     <small>Leave blank when quotation is required.</small>
 </div>
 
-                    <div class="form-group">
-                        <label for="stock_quantity">Stock Quantity *</label>
-                        <input type="number" id="stock_quantity"
-                               name="stock_quantity" min="0"
-                               max="4294967295" step="1"
-                               value="<?= e($product["stock_quantity"]) ?>"
-                               required>
-                    </div>
+               <div class="form-group">
+    <label for="stock_quantity">Internal Stock Quantity *</label>
+    <input
+        type="number"
+        id="stock_quantity"
+        name="stock_quantity"
+        min="0"
+        max="4294967295"
+        step="1"
+        value="<?= e($product["stock_quantity"]) ?>"
+        required
+    >
+    <small>
+        Used for internal inventory management. Customers will only see Available or Out of Stock.
+    </small>
+</div>
 
                     <div class="form-group">
                         <label for="image">Image Path (optional)</label>

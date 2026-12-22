@@ -173,10 +173,7 @@ if ($product) {
 
                     <p>
                         <span class="stock-badge <?= $inStock ? "in-stock" : "out-stock" ?>" style="position:static;">
-                            <?= $inStock ? "In Stock" : "Out of Stock" ?>
-                        </span>
-                        <span class="stock-quantity">
-                            <?= (int) $product["stock_quantity"] ?> available
+                            <?= $inStock ? "Available" : "Out of Stock" ?>
                         </span>
                     </p>
 

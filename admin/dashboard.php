@@ -290,31 +290,33 @@ $gridStyle = "display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,
             <?php else: ?>
                 <div class="table-wrapper">
                     <table class="product-table">
-                        <thead>
-                            <tr>
-                                <th>Product</th>
-                                <th>In stock</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($lowStock as $product): ?>
-                                <tr>
-                                    <td><?= e($product["name"]) ?></td>
-                                    <td>
-                                        <?php if ((int) $product["stock_quantity"] === 0): ?>
-                                            <span class="stock-empty">Out of stock</span>
-                                        <?php else: ?>
-                                            <?= (int) $product["stock_quantity"] ?>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <a class="secondary-button"
-                                           href="edit_product.php?id=<?= (int) $product["id"] ?>">Restock</a>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
+                       <thead>
+    <tr>
+        <th>Product</th>
+        <th>Availability</th>
+        <th>Actions</th>
+    </tr>
+</thead>
+<tbody>
+    <?php foreach ($lowStock as $product): ?>
+        <tr>
+            <td><?= e($product["name"]) ?></td>
+            <td>
+                <?php if ((int) $product["stock_quantity"] > 0): ?>
+                    <span class="status-label active">Available</span>
+                <?php else: ?>
+                    <span class="stock-empty">Out of Stock</span>
+                <?php endif; ?>
+            </td>
+            <td>
+                <a
+                    class="secondary-button"
+                    href="edit_product.php?id=<?= (int) $product["id"] ?>"
+                >Restock</a>
+            </td>
+        </tr>
+    <?php endforeach; ?>
+</tbody>
                     </table>
                 </div>
             <?php endif; ?>

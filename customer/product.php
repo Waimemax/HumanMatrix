@@ -31,6 +31,10 @@ $cartCount = (!empty($_SESSION["cart"]) && is_array($_SESSION["cart"]))
     ? count($_SESSION["cart"])
     : 0;
 
+    $enquiryCount = (!empty($_SESSION["enquiry_basket"]) && is_array($_SESSION["enquiry_basket"]))
+    ? count($_SESSION["enquiry_basket"])
+    : 0;
+
 function e($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
@@ -142,6 +146,7 @@ p.stock_quantity,
         <a href="dashboard.php">Dashboard</a>
         <a class="active" href="product.php">Equipment</a>
         <a href="../cart/view.php">Cart<?= $cartCount > 0 ? " (" . $cartCount . ")" : "" ?></a>
+        <a href="../enquiry/view.php">Enquiry Basket<?= $enquiryCount > 0 ? " (" . $enquiryCount . ")" : "" ?></a>
         <a href="orders.php">My Orders</a>
         <a href="notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
         <a href="profile.php">Profile</a>
@@ -302,7 +307,7 @@ p.stock_quantity,
                             <?php endif; ?>
 
                             <span class="stock-badge <?= $inStock ? "in-stock" : "out-stock" ?>">
-                                <?= $inStock ? "In Stock" : "Out of Stock" ?>
+                                <?= $inStock ? "Available" : "Out of Stock" ?>
                             </span>
                         </div>
 
@@ -333,65 +338,93 @@ p.stock_quantity,
                             </p>
 
                             <div class="catalogue-card-footer">
-                             <div>
-    <span class="price-label">Price</span>
-    <p class="catalogue-price">
-        <?php if (($product["pricing_type"] ?? "fixed") === "quotation"): ?>
-            Contact for Price
-        <?php else: ?>
-            KSh <?= number_format((float) $product["price"], 2) ?>
-        <?php endif; ?>
-    </p>
-</div>
-                                <span class="stock-quantity">
-                                    <?= (int) $product["stock_quantity"] ?> available
-                                </span>
+                                <div>
+                                    <span class="price-label">Price</span>
+                                    <p class="catalogue-price">
+                                        <?php if (($product["pricing_type"] ?? "fixed") === "quotation"): ?>
+                                            Contact for Price
+                                        <?php else: ?>
+                                            KSh <?= number_format((float) $product["price"], 2) ?>
+                                        <?php endif; ?>
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                        <?php if (($product["pricing_type"] ?? "fixed") === "fixed"): ?>
-                        <form action="../cart/add.php" method="POST" class="cart-add-form">
-    <input
-        type="hidden"
-        name="csrf_token"
-        value="<?= e($_SESSION["csrf_token"]) ?>"
-    >
 
-    <input
-        type="hidden"
-        name="product_id"
-        value="<?= (int) $product["id"] ?>"
-    >
+                            <?php if (($product["pricing_type"] ?? "fixed") === "fixed"): ?>
+                                <form action="../cart/add.php" method="POST" class="cart-add-form">
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="<?= e($_SESSION["csrf_token"]) ?>"
+                                    >
 
-    <label for="quantity-<?= (int) $product["id"] ?>">
-        Quantity
-    </label>
+                                    <input
+                                        type="hidden"
+                                        name="product_id"
+                                        value="<?= (int) $product["id"] ?>"
+                                    >
 
-    <input
-        type="number"
-        id="quantity-<?= (int) $product["id"] ?>"
-        name="quantity"
-        value="1"
-        min="1"
-        max="<?= (int) $product["stock_quantity"] ?>"
-        required
-        <?= !$inStock ? "disabled" : "" ?>
-    >
+                                    <label for="quantity-<?= (int) $product["id"] ?>">
+                                        Quantity
+                                    </label>
 
-    <button type="submit" <?= !$inStock ? "disabled" : "" ?>>
-        <?= $inStock ? "Add to Cart" : "Out of Stock" ?>
-    </button>
-</form>
+                                    <input
+                                        type="number"
+                                        id="quantity-<?= (int) $product["id"] ?>"
+                                        name="quantity"
+                                        value="1"
+                                        min="1"
+                                        max="<?= (int) $product["stock_quantity"] ?>"
+                                        required
+                                        <?= !$inStock ? "disabled" : "" ?>
+                                    >
 
-<?php else: ?>
-    <p>
-        <strong>Quotation required.</strong>
-        Contact HumanMatrix for pricing and availability.
-    </p>
-<?php endif; ?>
+                                    <button type="submit" <?= !$inStock ? "disabled" : "" ?>>
+                                        <?= $inStock ? "Add to Cart" : "Out of Stock" ?>
+                                    </button>
+                                </form>
+                            <?php else: ?>
+                                <p>
+                                    <strong>Quotation required.</strong>
+                                    Contact HumanMatrix for pricing and availability.
+                                </p>
+                            <?php endif; ?>
 
+                            <form action="../enquiry/add.php" method="POST" class="cart-add-form">
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="<?= e($_SESSION["csrf_token"]) ?>"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="product_id"
+                                    value="<?= (int) $product["id"] ?>"
+                                >
+
+                                <label for="enquiry-quantity-<?= (int) $product["id"] ?>">
+                                    Enquiry Quantity
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="enquiry-quantity-<?= (int) $product["id"] ?>"
+                                    name="quantity"
+                                    value="1"
+                                    min="1"
+                                    max="100000"
+                                    required
+                                >
+
+                                <button type="submit">
+                                    Add to Enquiry Basket
+                                </button>
+                            </form>
+
+                        </div><!-- End catalogue-card-body -->
                     </article>
                 <?php endforeach; ?>
-
             </div>
 
         <?php endif; ?>
