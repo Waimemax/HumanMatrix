@@ -196,6 +196,7 @@ $onTheWay = $statusCounts["dispatched"] + $statusCounts["in_transit"];
             <a href="product.php">Equipment</a>
             <a href="../cart/view.php">Cart<?= $cartLines > 0 ? " (" . $cartLines . ")" : "" ?></a>
             <a href="orders.php">My Orders</a>
+            <a href="my_enquiries.php">My Enquiries</a>
             <a href="notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
             <a href="profile.php">My Account</a>
             <?php

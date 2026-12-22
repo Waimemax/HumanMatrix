@@ -148,6 +148,7 @@ p.stock_quantity,
         <a href="../cart/view.php">Cart<?= $cartCount > 0 ? " (" . $cartCount . ")" : "" ?></a>
         <a href="../enquiry/view.php">Enquiry Basket<?= $enquiryCount > 0 ? " (" . $enquiryCount . ")" : "" ?></a>
         <a href="orders.php">My Orders</a>
+        <a href="my_enquiries.php">My Enquiries</a>
         <a href="notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
         <a href="profile.php">Profile</a>
         <?php renderLogoutForm("../auth/logout.php", "catalogue-logout"); ?>

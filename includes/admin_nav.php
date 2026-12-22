@@ -47,6 +47,26 @@ if (isset($pdo) && $pdo instanceof PDO && isset($_SESSION["user_id"])) {
             Orders
         </a>
 
+<?php
+$pendingEnquiries = 0;
+
+try {
+    $enquiryCountStmt = $pdo->query("
+        SELECT COUNT(*)
+        FROM product_enquiries
+        WHERE status = 'pending'
+    ");
+    $pendingEnquiries = (int) $enquiryCountStmt->fetchColumn();
+} catch (PDOException $exception) {
+    error_log("Admin enquiry navigation count error: " . $exception->getMessage());
+}
+?>
+
+<a href="/HumanMatrix/admin/enquiries.php"
+   class="<?= in_array($current_page, ['enquiries.php', 'enquiry_view.php'], true) ? 'active' : '' ?>">
+    Enquiries<?= $pendingEnquiries > 0 ? ' (' . $pendingEnquiries . ')' : '' ?>
+</a>
+
         <a href="/HumanMatrix/admin/customers.php"
            class="<?= $current_page === 'customers.php' ? 'active' : '' ?>">
             Customers
