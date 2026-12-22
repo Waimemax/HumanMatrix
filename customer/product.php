@@ -133,7 +133,7 @@ p.stock_quantity,
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Medical Equipment | HumanMatrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261222-1">
 </head>
 <body>
 <header class="catalogue-header">
@@ -379,7 +379,7 @@ p.stock_quantity,
                                         <?= !$inStock ? "disabled" : "" ?>
                                     >
 
-                                    <button type="submit" <?= !$inStock ? "disabled" : "" ?>>
+                                    <button type="submit" class="add-to-cart-button" <?= !$inStock ? "disabled" : "" ?>>
                                         <?= $inStock ? "Add to Cart" : "Out of Stock" ?>
                                     </button>
                                 </form>
@@ -417,9 +417,9 @@ p.stock_quantity,
                                     required
                                 >
 
-                                <button type="submit">
-                                    Add to Enquiry Basket
-                                </button>
+                               <button type="submit" class="add-to-enquiry-button">
+    Add to Enquiry Basket
+</button>
                             </form>
 
                         </div><!-- End catalogue-card-body -->

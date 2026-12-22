@@ -1720,3 +1720,26 @@ a.dashboard-card:hover {
         height: 48px;
     }
 }
+
+/* Compact product action buttons */
+.cart-add-form button.add-to-cart-button,
+.cart-add-form button.add-to-enquiry-button {
+    flex: 0 0 auto;
+    height: 34px;
+    padding: 5px 9px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.cart-add-form button.add-to-cart-button {
+    width: 105px;
+    min-width: 105px;
+}
+
+.cart-add-form button.add-to-enquiry-button {
+    width: 155px;
+    min-width: 155px;
+}

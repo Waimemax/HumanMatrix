@@ -107,7 +107,7 @@ if ($product) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $product ? e($product["name"]) : "Product" ?> | HumanMatrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261222-1">
 </head>
 <body>
 
@@ -187,7 +187,7 @@ if ($product) {
                                min="1" max="<?= (int) $product["stock_quantity"] ?>"
                                required <?= !$inStock ? "disabled" : "" ?>>
 
-                        <button type="submit" <?= !$inStock ? "disabled" : "" ?>>
+                      <button type="submit" class="add-to-cart-button" <?= !$inStock ? "disabled" : "" ?>>
                             <?= $inStock ? "Add to Cart" : "Out of Stock" ?>
                         </button>
                     </form>
