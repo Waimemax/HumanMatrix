@@ -67,6 +67,11 @@ try {
     Enquiries<?= $pendingEnquiries > 0 ? ' (' . $pendingEnquiries . ')' : '' ?>
 </a>
 
+        <a href="/HumanMatrix/admin/quotations.php"
+           class="<?= in_array($current_page, ['quotations.php', 'quotation_view.php', 'quotation_create.php'], true) ? 'active' : '' ?>">
+            Quotations
+        </a>
+
         <a href="/HumanMatrix/admin/customers.php"
            class="<?= $current_page === 'customers.php' ? 'active' : '' ?>">
             Customers

@@ -307,6 +307,37 @@ try {
 
             <section class="product-list-section">
 
+                <h2>Quotation Management</h2>
+
+                <?php if (
+                    $enquiry["status"] !== "cancelled"
+                    && !empty($items)
+                ): ?>
+
+                    <p>
+                        Prepare a quotation using the equipment requested
+                        in this customer enquiry.
+                    </p>
+
+                    <a href="quotation_create.php?enquiry_id=<?= (int) $enquiryId ?>"
+                       class="primary-button"
+                       style="display:inline-block;text-decoration:none;">
+                        Prepare Quotation
+                    </a>
+
+                <?php else: ?>
+
+                    <p>
+                        A quotation cannot be prepared for this enquiry
+                        because it is cancelled or has no requested equipment.
+                    </p>
+
+                <?php endif; ?>
+
+            </section>
+
+            <section class="product-list-section">
+
                 <h2>Manage Enquiry Status</h2>
 
                 <form method="POST"
