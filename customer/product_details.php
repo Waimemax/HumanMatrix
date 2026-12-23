@@ -107,20 +107,23 @@ if ($product) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $product ? e($product["name"]) : "Product" ?> | HumanMatrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css?v=20261222-1">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261223-8">
 </head>
 <body>
 
 <header class="catalogue-header">
-    <a class="catalogue-brand" href="dashboard.php">
-        Human<span>Matrix</span>
-        <small style="display:block;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;opacity:.8;">Advanced Medical Services</small>
+    <a class="catalogue-brand" href="dashboard.php" aria-label="HumanMatrix Customer Dashboard">
+        <img src="../assets/images/humanmatrix-logo.png"
+             alt="HumanMatrix Advanced Medical Devices"
+             class="catalogue-logo">
     </a>
 
     <nav class="catalogue-nav">
         <a href="dashboard.php">Dashboard</a>
         <a class="active" href="product.php">Equipment</a>
         <a href="../cart/view.php">Cart<?= $cartCount > 0 ? " (" . $cartCount . ")" : "" ?></a>
+        <a href="my_enquiries.php">My Enquiries</a>
+        <a href="../enquiry/view.php">Enquiry Basket</a>
         <a href="orders.php">My Orders</a>
         <a href="notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
         <a href="profile.php">Profile</a>

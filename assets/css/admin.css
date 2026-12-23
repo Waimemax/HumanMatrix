@@ -608,3 +608,105 @@ body {
 }
 
 
+
+/* HUMANMATRIX WARM IVORY PAGE BACKGROUND */
+body {
+    background: #F4F0E8;
+}
+
+.admin-main {
+    background: #F4F0E8;
+}
+
+
+/* =========================================
+   HUMANMATRIX ADMIN SIDEBAR BRANDING
+   ========================================= */
+
+.admin-sidebar {
+    background: #183F27;
+    color: #FFFFFF;
+}
+
+.sidebar-brand {
+    border-bottom-color: rgba(255, 255, 255, 0.25);
+}
+
+.sidebar-brand p {
+    color: #FFFFFF;
+}
+
+.sidebar-nav a,
+.sidebar-nav .logout-form button {
+    color: #FFFFFF;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sidebar-nav a:hover {
+    background: #2B723A;
+    color: #FFFFFF;
+}
+
+.sidebar-nav a.active {
+    background: #BA1818;
+    color: #FFFFFF;
+}
+
+.sidebar-nav .logout-form button {
+    color: #F5D6D6;
+}
+
+.sidebar-nav .logout-form button:hover {
+    background: #BA1818;
+    color: #FFFFFF;
+}
+
+
+/* =========================================
+   HUMANMATRIX ADMIN BUTTON BRANDING
+   ========================================= */
+
+.primary-button,
+.hm-primary-button {
+    background: #2B723A;
+    color: #FFFFFF;
+}
+
+.primary-button:hover,
+.hm-primary-button:hover {
+    background: #245F31;
+    color: #FFFFFF;
+}
+
+.secondary-button {
+    background: #E7F1E9;
+    color: #245F31;
+}
+
+.secondary-button:hover {
+    background: #D4E7D8;
+}
+
+.delete-button {
+    background: #F9E9E9;
+    color: #BA1818;
+}
+
+.delete-button:hover {
+    background: #F2D5D5;
+    color: #9F1717;
+}
+
+/* Admin welcome banner */
+.hm-welcome {
+    background:
+        radial-gradient(circle at 90% 10%, rgba(186, 24, 24, 0.25), transparent 32%),
+        linear-gradient(120deg, #183F27, #2B723A 72%, #397D47);
+    box-shadow: 0 12px 30px rgba(43, 114, 58, 0.14);
+}
+
+.hm-eyebrow,
+.hm-welcome-symbol span {
+    color: #F5D6D6;
+}
+

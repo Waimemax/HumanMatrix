@@ -117,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Forgot password | Human Matrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261223-9">
 </head>
 
 <body class="auth-page">
@@ -126,9 +126,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <section class="auth-brand-panel">
             <a href="../index.php" class="auth-brand">
-                <span class="brand-icon">HM</span>
-                <span>Human Matrix</span>
-            </a>
+    <img src="../assets/images/humanmatrix-logo.png"
+         alt="HumanMatrix Advanced Medical Devices"
+         class="auth-logo">
+</a>
 
             <div class="brand-content">
                 <span class="brand-tag">HEALTHCARE EQUIPMENT SOLUTIONS</span>
@@ -148,9 +149,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <div class="auth-form-container">
 
                 <div class="mobile-brand">
-                    <span class="brand-icon">HM</span>
-                    <span>Human Matrix</span>
-                </div>
+    <img src="../assets/images/humanmatrix-logo.png"
+         alt="HumanMatrix Advanced Medical Devices"
+         class="auth-logo">
+</div>
 
                 <span class="form-eyebrow">PASSWORD HELP</span>
                 <h2>Forgot your password?</h2>

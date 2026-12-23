@@ -104,19 +104,17 @@ $unreadCount = unreadNotificationCount(
 
     <title>Enquiry Confirmation | HumanMatrix</title>
 
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261223-3">
 </head>
 
 <body>
 
 <header class="catalogue-header">
 
-    <a class="catalogue-brand" href="../customer/dashboard.php">
-        Human<span>Matrix</span>
-
-        <small style="display:block;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;opacity:.8;">
-            Advanced Medical Services
-        </small>
+    <a class="catalogue-brand" href="../customer/dashboard.php" aria-label="HumanMatrix Customer Dashboard">
+        <img src="../assets/images/humanmatrix-logo.png"
+             alt="HumanMatrix Advanced Medical Devices"
+             class="catalogue-logo">
     </a>
 
     <nav class="catalogue-nav">
@@ -130,6 +128,7 @@ $unreadCount = unreadNotificationCount(
         <a href="view.php">Enquiry Basket</a>
 
         <a href="../customer/orders.php">My Orders</a>
+        <a href="../customer/my_enquiries.php">My Enquiries</a>
 
         <a href="../customer/notifications.php">
             Notifications

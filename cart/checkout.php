@@ -108,21 +108,24 @@ $selectedPayment = $old["payment_method"] ?? "";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout | HumanMatrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261223-3">
 </head>
 <body>
 
 <header class="catalogue-header">
-    <a class="catalogue-brand" href="../customer/dashboard.php">
-        Human<span>Matrix</span>
-        <small style="display:block;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;opacity:.8;">Advanced Medical Services</small>
+    <a class="catalogue-brand" href="../customer/dashboard.php" aria-label="HumanMatrix Customer Dashboard">
+        <img src="../assets/images/humanmatrix-logo.png"
+             alt="HumanMatrix Advanced Medical Devices"
+             class="catalogue-logo">
     </a>
 
     <nav class="catalogue-nav">
         <a href="../customer/dashboard.php">Dashboard</a>
         <a href="../customer/product.php">Equipment</a>
         <a href="view.php">Cart<?= $cartCount > 0 ? " (" . $cartCount . ")" : "" ?></a>
+        <a href="../enquiry/view.php">Enquiry Basket</a>
         <a href="../customer/orders.php">My Orders</a>
+        <a href="../customer/my_enquiries.php">My Enquiries</a>
         <a href="../customer/notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
         <a href="../customer/profile.php">Profile</a>
         <?php renderLogoutForm(

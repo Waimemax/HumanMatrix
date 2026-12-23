@@ -1743,3 +1743,197 @@ a.dashboard-card:hover {
     width: 155px;
     min-width: 155px;
 }
+/* =========================================
+   HUMANMATRIX CUSTOMER CATALOGUE BRANDING
+   ========================================= */
+
+.catalogue-header {
+    border-bottom: 3px solid #2B723A;
+}
+
+.catalogue-brand {
+    color: #183247;
+}
+
+.catalogue-brand span {
+    color: #BA1818;
+}
+
+.catalogue-nav a:hover,
+.catalogue-nav a.active,
+.catalogue-nav .catalogue-logout:hover {
+    color: #2B723A;
+}
+
+.catalogue-nav .catalogue-logout {
+    transition: color 0.2s ease;
+}
+
+.catalogue-filter button,
+.catalogue-search-controls button {
+    background: #2B723A;
+    color: #FFFFFF;
+}
+
+.catalogue-filter button:hover,
+.catalogue-search-controls button:hover {
+    background: #245F31;
+}
+
+.catalogue-search label {
+    color: #183247;
+}
+
+.catalogue-search-controls input[type="search"]:focus {
+    outline-color: #2B723A;
+    border-color: #2B723A;
+}
+
+.catalogue-search-controls a {
+    color: #BA1818;
+}
+
+.catalogue-search-controls a:hover {
+    color: #9F1717;
+}
+
+.cart-add-form button.add-to-cart-button {
+    background: #2B723A;
+}
+
+.cart-add-form button.add-to-cart-button:hover:not(:disabled) {
+    background: #245F31;
+}
+
+.cart-add-form button.add-to-enquiry-button {
+    background: #BA1818;
+}
+
+.cart-add-form button.add-to-enquiry-button:hover:not(:disabled) {
+    background: #9F1717;
+}
+
+
+/* =========================================
+   HUMANMATRIX CATALOGUE CONTENT BRANDING
+   ========================================= */
+
+.catalogue-hero {
+    background:
+        radial-gradient(circle at 90% 10%, rgba(186, 24, 24, 0.10), transparent 32%),
+        linear-gradient(120deg, #E7F1E9, #F5F7F8);
+    border-left: 4px solid #2B723A;
+}
+
+.catalogue-eyebrow {
+    color: #BA1818;
+}
+
+.catalogue-hero h1,
+.catalogue-section-heading h2,
+.catalogue-card-body h3,
+.catalogue-message h3 {
+    color: #183247;
+}
+
+.catalogue-count {
+    background: #E7F1E9;
+    color: #2B723A;
+    border: 1px solid #C9E1CE;
+}
+
+.catalogue-card {
+    border-color: #E6EBEF;
+}
+
+.catalogue-card:hover {
+    border-color: #2B723A;
+    box-shadow: 0 12px 28px rgba(43, 114, 58, 0.12);
+}
+
+.catalogue-category {
+    color: #2B723A;
+}
+
+.catalogue-price {
+    color: #183247;
+}
+
+.catalogue-card-footer {
+    border-top-color: #E6EBEF;
+}
+
+.catalogue-message {
+    border-color: #E6EBEF;
+}
+
+.catalogue-footer {
+    border-top-color: #E6EBEF;
+}
+
+
+/* HUMANMATRIX WARM IVORY PAGE BACKGROUND */
+body {
+    background-color: #F4F0E8;
+}
+
+.customer-dashboard-page,
+.auth-page {
+    background: #F4F0E8;
+}
+
+
+/* HUMANMATRIX OFFICIAL CUSTOMER HEADER LOGO */
+
+.catalogue-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.catalogue-logo {
+    display: block;
+    width: 190px;
+    max-width: 100%;
+    height: 64px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+@media (max-width: 600px) {
+    .catalogue-logo {
+        width: 165px;
+        height: 55px;
+    }
+}
+
+
+/* OFFICIAL HUMANMATRIX AUTHENTICATION LOGO */
+
+.auth-brand {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.auth-logo {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    height: 74px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.mobile-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.mobile-brand .auth-logo {
+    width: 190px;
+    height: 64px;
+}
