@@ -45,6 +45,7 @@ if (!$quotationId || $quotationId < 1) {
 $quotation = null;
 $items = [];
 $error = "";
+$existingOrder = null;
 
 try {
     $stmt = $pdo->prepare("
@@ -66,6 +67,15 @@ try {
         header("Location: quotations.php");
         exit;
     }
+
+    $orderStmt = $pdo->prepare("
+        SELECT id, order_number
+        FROM orders
+        WHERE quotation_id = :quotation_id
+        LIMIT 1
+    ");
+    $orderStmt->execute([":quotation_id" => $quotationId]);
+    $existingOrder = $orderStmt->fetch(PDO::FETCH_ASSOC);
 
     $itemStmt = $pdo->prepare("
         SELECT
@@ -357,6 +367,20 @@ try {
                         ) ?>
                     <?php endif; ?>
                 </p>
+
+                <?php if ($quotation["status"] === "accepted" && !$existingOrder): ?>
+                    <a href="quotation_convert.php?id=<?= (int)$quotationId ?>"
+                       class="primary-button"
+                       style="display:inline-block;text-decoration:none;background:#2B723A;margin-right:10px;">
+                        Create Order
+                    </a>
+                <?php elseif ($existingOrder): ?>
+                    <a href="order_view.php?id=<?= (int)$existingOrder["id"] ?>"
+                       class="primary-button"
+                       style="display:inline-block;text-decoration:none;background:#2B723A;margin-right:10px;">
+                        View Order (<?= quotationViewEscape($existingOrder["order_number"]) ?>)
+                    </a>
+                <?php endif; ?>
 
                 <?php if ($quotation["status"] === "draft"): ?>
     <a href="quotation_edit.php?id=<?= (int)$quotationId ?>"
