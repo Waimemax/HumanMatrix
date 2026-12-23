@@ -131,6 +131,7 @@ $labelStyle = "display:block; margin:12px 0 4px; font-weight:bold;";
         <a href="../enquiry/view.php">Enquiry Basket</a>
         <a href="orders.php">My Orders</a>
         <a href="my_enquiries.php">My Enquiries</a>
+        <a href="my_quotations.php">My Quotations</a>
         <a href="notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
         <a class="active" href="profile.php">Profile</a>
         <?php renderLogoutForm("../auth/logout.php", "catalogue-logout"); ?>

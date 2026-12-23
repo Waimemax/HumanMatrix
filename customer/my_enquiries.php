@@ -107,6 +107,7 @@ try {
             Cart<?= $cartCount > 0 ? " (" . $cartCount . ")" : "" ?>
         </a>
         <a class="active" href="my_enquiries.php">My Enquiries</a>
+        <a href="my_quotations.php">My Quotations</a>
         <a href="../enquiry/view.php">Enquiry Basket</a>
         <a href="orders.php">My Orders</a>
         <a href="notifications.php">

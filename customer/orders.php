@@ -141,6 +141,7 @@ try {
         <a href="../enquiry/view.php">Enquiry Basket</a>
         <a class="active" href="orders.php">My Orders</a>
         <a href="my_enquiries.php">My Enquiries</a>
+        <a href="my_quotations.php">My Quotations</a>
         <a href="notifications.php">Notifications<?= $unreadCount > 0 ? " (" . $unreadCount . ")" : "" ?></a>
         <a href="profile.php">Profile</a>
         <?php renderLogoutForm("../auth/logout.php", "catalogue-logout"); ?>
