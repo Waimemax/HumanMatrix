@@ -5,7 +5,7 @@
     --navy: #183247;
     --text: #536473;
     --muted: #788794;
-    --light: #F5F7F8;
+    --light: #F4F0E8;
     --white: #FFFFFF;
     --border: #E6EBEF;
     --shadow: 0 12px 35px rgba(27, 49, 65, 0.07);
@@ -23,7 +23,7 @@ body {
     margin: 0;
     font-family: Arial, Helvetica, sans-serif;
     color: var(--navy);
-    background: var(--white);
+    background: #F4F0E8;
     line-height: 1.6;
 }
 

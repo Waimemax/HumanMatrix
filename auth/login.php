@@ -156,7 +156,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In | Human Matrix</title>
-    <link rel="stylesheet" href="../assets/css/customer.css?v=20261220-5">
+    <link rel="stylesheet" href="../assets/css/customer.css?v=20261223-9">
 </head>
 
 <body class="auth-page">
@@ -165,9 +165,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <section class="auth-brand-panel">
             <a href="../index.php" class="auth-brand">
-                <span class="brand-icon">HM</span>
-                <span>Human Matrix<small style="display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.85;">Advanced Medical Services</small></span>
-            </a>
+    <img src="../assets/images/humanmatrix-logo.png"
+         alt="HumanMatrix Advanced Medical Devices"
+         class="auth-logo">
+</a>
 
             <div class="brand-content">
                 <span class="brand-tag">HEALTHCARE EQUIPMENT SOLUTIONS</span>
@@ -202,9 +203,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             <div class="auth-form-container">
 
                 <div class="mobile-brand">
-                    <span class="brand-icon">HM</span>
-                    <span>Human Matrix<small style="display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.85;">Advanced Medical Services</small></span>
-                </div>
+    <img src="../assets/images/humanmatrix-logo.png"
+         alt="HumanMatrix Advanced Medical Devices"
+         class="auth-logo">
+</div>
 
                 <span class="form-eyebrow">WELCOME BACK</span>
                 <h2>Sign in to your account</h2>

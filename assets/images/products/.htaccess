@@ -1,0 +1,8 @@
+# Prevent PHP and related script handlers in uploaded files.
+RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht
+RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht
+
+# Deny direct requests for script-like files.
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar|pht)$">
+    Require all denied
+</FilesMatch>
