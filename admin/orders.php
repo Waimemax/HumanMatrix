@@ -43,10 +43,15 @@ function statusLabel(string $status): string
 
 $statuses = ["pending", "confirmed", "processing", "dispatched", "in_transit", "delivered", "cancelled"];
 
-// Optional status filter from the URL.
+// Status and search filters.
 $filter = $_GET["status"] ?? "";
 if (!is_string($filter) || !in_array($filter, $statuses, true)) {
     $filter = "";
+}
+
+$search = trim((string) ($_GET["search"] ?? ""));
+if (mb_strlen($search) > 100) {
+    $search = mb_substr($search, 0, 100);
 }
 
 $orders = [];
@@ -54,7 +59,7 @@ $counts = array_fill_keys($statuses, 0);
 $error = "";
 
 try {
-    // Count orders per status for the filter tabs.
+    // Count all orders by status for the dashboard summary.
     $countStmt = $pdo->query("
         SELECT status, COUNT(*) AS total
         FROM orders
@@ -62,22 +67,57 @@ try {
     ");
 
     foreach ($countStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-        $counts[$row["status"]] = (int) $row["total"];
+        if (isset($counts[$row["status"]])) {
+            $counts[$row["status"]] = (int) $row["total"];
+        }
     }
 
     $sql = "
-        SELECT o.id, o.facility_name, o.contact_phone, o.total_amount,
-               o.payment_method, o.payment_status,
-               o.status, o.created_at,
-               (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id) AS item_count
+        SELECT
+            o.id,
+            o.order_number,
+            o.facility_name,
+            o.contact_phone,
+            o.total_amount,
+            o.payment_method,
+            o.payment_status,
+            o.status,
+            o.created_at,
+            u.full_name AS customer_name,
+            u.account_type,
+            q.quotation_number,
+            (
+                SELECT COUNT(*)
+                FROM order_items i
+                WHERE i.order_id = o.id
+            ) AS item_count
         FROM orders o
+        INNER JOIN users u ON u.id = o.user_id
+        LEFT JOIN quotations q ON q.id = o.quotation_id
     ";
 
+    $conditions = [];
     $params = [];
 
     if ($filter !== "") {
-        $sql .= " WHERE o.status = :status";
+        $conditions[] = "o.status = :status";
         $params[":status"] = $filter;
+    }
+
+    if ($search !== "") {
+        $conditions[] = "(
+            o.order_number LIKE :search_order
+            OR u.full_name LIKE :search_name
+            OR o.contact_phone LIKE :search_phone
+        )";
+        $searchTerm = "%" . $search . "%";
+        $params[":search_order"] = $searchTerm;
+        $params[":search_name"] = $searchTerm;
+        $params[":search_phone"] = $searchTerm;
+    }
+
+    if (!empty($conditions)) {
+        $sql .= " WHERE " . implode(" AND ", $conditions);
     }
 
     $sql .= " ORDER BY o.id DESC";
@@ -85,6 +125,7 @@ try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
 } catch (PDOException $exception) {
     error_log("Admin orders list error: " . $exception->getMessage());
     $error = "The orders could not be loaded. Please try again.";
@@ -117,21 +158,62 @@ try {
 
         <section class="product-list-section">
 
-            <p style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-                <a href="orders.php"
-                   <?= $filter === "" ? 'style="font-weight:700;"' : "" ?>>
-                    All (<?= array_sum($counts) ?>)
+            <h2>Order Overview</h2>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:18px 0;">
+                <a href="orders.php" style="text-decoration:none;color:inherit;">
+                    <div style="padding:16px;border-radius:10px;background:#183F27;color:#fff;">
+                        <small>Total Orders</small>
+                        <h2 style="margin:8px 0 0;"><?= array_sum($counts) ?></h2>
+                    </div>
                 </a>
 
                 <?php foreach ($statuses as $status): ?>
-                    <a href="orders.php?status=<?= e($status) ?>"
+                    <a href="orders.php?status=<?= e($status) ?>" style="text-decoration:none;color:inherit;">
+                        <div style="padding:16px;border-radius:10px;background:#f4f0e8;border:1px solid #ddd;">
+                            <small><?= e(statusLabel($status)) ?></small>
+                            <h2 style="margin:8px 0 0;color:#183F27;"><?= $counts[$status] ?></h2>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+
+            <form method="GET" action="orders.php"
+                  style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0;">
+                <?php if ($filter !== ""): ?>
+                    <input type="hidden" name="status" value="<?= e($filter) ?>">
+                <?php endif; ?>
+
+                <input type="search" name="search"
+                       value="<?= e($search) ?>"
+                       maxlength="100"
+                       placeholder="Search order number, customer or phone"
+                       style="flex:1;min-width:220px;padding:11px;border:1px solid #ccc;border-radius:6px;">
+
+                <button type="submit" class="primary-button">Search Orders</button>
+
+                <?php if ($search !== ""): ?>
+                    <a href="orders.php<?= $filter !== "" ? "?status=" . urlencode($filter) : "" ?>">
+                        Clear Search
+                    </a>
+                <?php endif; ?>
+            </form>
+
+            <p style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+                <a href="orders.php<?= $search !== "" ? "?search=" . urlencode($search) : "" ?>"
+                   <?= $filter === "" ? 'style="font-weight:700;"' : "" ?>>
+                    All Orders
+                </a>
+
+                <?php foreach ($statuses as $status): ?>
+                    <a href="orders.php?status=<?= e($status) ?><?= $search !== "" ? "&search=" . urlencode($search) : "" ?>"
                        <?= $filter === $status ? 'style="font-weight:700;"' : "" ?>>
-                        <?= e(statusLabel($status)) ?> (<?= $counts[$status] ?>)
+                        <?= e(statusLabel($status)) ?>
                     </a>
                 <?php endforeach; ?>
             </p>
 
-            <p>Showing: <strong><?= count($orders) ?></strong> order(s)</p>
+            <p>Showing: <strong><?= count($orders) ?></strong> matching order(s)</p>
 
             <?php if (count($orders) === 0): ?>
                 <p>No orders found.</p>
@@ -142,7 +224,9 @@ try {
                     <thead>
                         <tr>
                             <th>Order</th>
+                            <th>Customer</th>
                             <th>Facility</th>
+                            <th>Quotation</th>
                             <th>Phone</th>
                             <th>Items</th>
                             <th>Total</th>
@@ -156,9 +240,18 @@ try {
                         <?php foreach ($orders as $order): ?>
                         <tr>
                             <td>
-                                <strong>HM-<?= str_pad((string) $order["id"], 6, "0", STR_PAD_LEFT) ?></strong>
+                                <strong><?= e($order["order_number"]) ?></strong>
                             </td>
-                            <td><?= e($order["facility_name"]) ?></td>
+                            <td>
+                                <?= e($order["customer_name"]) ?><br>
+                                <small><?= e(ucfirst($order["account_type"])) ?></small>
+                            </td>
+                            <td>
+                                <?= e($order["facility_name"] ?: "Individual customer") ?>
+                            </td>
+                            <td>
+                                <?= e($order["quotation_number"] ?: "—") ?>
+                            </td>
                             <td><?= e($order["contact_phone"]) ?></td>
                             <td><?= (int) $order["item_count"] ?></td>
                             <td>KES <?= number_format((float) $order["total_amount"], 2) ?></td>

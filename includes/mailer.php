@@ -11,6 +11,7 @@ require_once __DIR__ . "/phpmailer/SMTP.php";
 
 use PHPMailer\PHPMailer\PHPMailer;
 
+
 function mailConfig(): array
 {
     static $config = null;
@@ -20,18 +21,34 @@ function mailConfig(): array
     }
 
     $config = [];
-    $file = __DIR__ . "/../config/mail.php";
 
-    if (is_file($file)) {
+    $environment = getenv("HUMANMATRIX_ENV") ?: "local";
+
+    if ($environment === "production") {
+        $file = getenv("HUMANMATRIX_MAIL_CONFIG") ?: "";
+
+        // Production configuration must use an absolute private path.
+        if ($file === "" || $file[0] !== "/") {
+            error_log("Human Matrix: Invalid production mail configuration path.");
+            return $config;
+        }
+    } else {
+        $file = __DIR__ . "/../config/mail.php";
+    }
+
+    if (is_file($file) && is_readable($file)) {
         $loaded = require $file;
 
         if (is_array($loaded)) {
             $config = $loaded;
         }
+    } else {
+        error_log("Human Matrix: Mail configuration file is missing or unreadable.");
     }
 
     return $config;
 }
+
 
 function mailEnabled(): bool
 {

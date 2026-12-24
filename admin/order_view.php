@@ -170,6 +170,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
 
             if ($action === "mark_paid") {
+                $reviewCheck = $pdo->prepare("
+                    SELECT COUNT(*)
+                    FROM mpesa_payments
+                    WHERE order_id = :order_id AND status = 'review'
+                ");
+                $reviewCheck->execute([":order_id" => $orderId]);
+
+                if ((int) $reviewCheck->fetchColumn() > 0) {
+                    throw new RuntimeException(
+                        "This order has an M-Pesa payment discrepancy under review. "
+                        . "Resolve it before confirming payment."
+                    );
+                }
+
                 if ($current["status"] === "cancelled") {
                     throw new RuntimeException("A cancelled order cannot be marked as paid.");
                 }
@@ -251,6 +265,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 throw new RuntimeException(
                     "That status change is not allowed for this order."
                 );
+            }
+
+            // Never dispatch an order with an unresolved M-Pesa discrepancy.
+            if ($newStatus === "dispatched") {
+                $reviewCheck = $pdo->prepare("
+                    SELECT COUNT(*)
+                    FROM mpesa_payments
+                    WHERE order_id = :order_id AND status = 'review'
+                ");
+                $reviewCheck->execute([":order_id" => $orderId]);
+
+                if ((int) $reviewCheck->fetchColumn() > 0) {
+                    throw new RuntimeException(
+                        "Dispatch blocked: this order has an unresolved M-Pesa payment discrepancy."
+                    );
+                }
             }
 
             // Pay-before-delivery orders must be paid before they ship.
@@ -336,11 +366,29 @@ $mpesaPayments = [];
 
 try {
     $stmt = $pdo->prepare("
-        SELECT id, user_id, facility_name, contact_phone, delivery_address,
-               notes, payment_method, payment_status, paid_at,
-               total_amount, status, created_at
-        FROM orders
-        WHERE id = :id
+        SELECT
+            o.id,
+            o.user_id,
+            o.order_number,
+            o.quotation_id,
+            o.facility_name,
+            o.contact_phone,
+            o.delivery_address,
+            o.notes,
+            o.payment_method,
+            o.payment_status,
+            o.paid_at,
+            o.total_amount,
+            o.status,
+            o.created_at,
+            u.full_name AS customer_name,
+            u.email AS customer_email,
+            u.account_type,
+            q.quotation_number
+        FROM orders o
+        INNER JOIN users u ON u.id = o.user_id
+        LEFT JOIN quotations q ON q.id = o.quotation_id
+        WHERE o.id = :id
         LIMIT 1
     ");
     $stmt->execute([":id" => $orderId]);
@@ -369,7 +417,15 @@ try {
         // mpesa_payments table has not been created yet.
         try {
             $mpesaStmt = $pdo->prepare("
-                SELECT phone, amount, status, mpesa_receipt, result_desc, created_at
+                SELECT
+                    checkout_request_id,
+                    phone,
+                    amount,
+                    status,
+                    result_code,
+                    mpesa_receipt,
+                    result_desc,
+                    created_at
                 FROM mpesa_payments
                 WHERE order_id = :order_id
                 ORDER BY id DESC
@@ -387,15 +443,28 @@ try {
 
 $nextStatuses = $order ? ($allowedTransitions[$order["status"]] ?? []) : [];
 $shippingBlocked = false;
+$mpesaUnderReview = false;
 
-if (
-    $order &&
-    $order["payment_method"] === "before_delivery" &&
-    $order["payment_status"] !== "paid"
-) {
-    // Hide "dispatched" until payment is confirmed.
-    $shippingBlocked = in_array("dispatched", $nextStatuses, true);
-    $nextStatuses = array_values(array_diff($nextStatuses, ["dispatched"]));
+foreach ($mpesaPayments as $mp) {
+    if ($mp["status"] === "review") {
+        $mpesaUnderReview = true;
+        break;
+    }
+}
+
+if ($order) {
+    $mustBlockDispatch = $mpesaUnderReview || (
+        $order["payment_method"] === "before_delivery" &&
+        $order["payment_status"] !== "paid"
+    );
+
+    if ($mustBlockDispatch && in_array("dispatched", $nextStatuses, true)) {
+        $shippingBlocked = true;
+    }
+
+    if ($mustBlockDispatch) {
+        $nextStatuses = array_values(array_diff($nextStatuses, ["dispatched"]));
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -442,7 +511,7 @@ if (
 
         <section class="product-list-section">
             <h2>
-                HM-<?= str_pad((string) $order["id"], 6, "0", STR_PAD_LEFT) ?>
+                <?= e($order["order_number"]) ?>
                 <span style="<?= e(statusBadgeStyle($order["status"])) ?>">
                     <?= e(statusLabel($order["status"])) ?>
                 </span>
@@ -453,11 +522,32 @@ if (
                 <strong><?= e(date("d M Y, H:i", strtotime($order["created_at"]))) ?></strong>
             </p>
 
-            <h3>Facility and delivery</h3>
+            <h3>Customer Information</h3>
             <p>
-                <strong><?= e($order["facility_name"]) ?></strong><br>
-                <?= e($order["contact_phone"]) ?><br>
+                <strong><?= e($order["customer_name"]) ?></strong><br>
+                <?= e(ucfirst($order["account_type"])) ?> Account<br>
+                <?= e($order["customer_email"]) ?><br>
+                <?= e($order["contact_phone"]) ?>
+            </p>
+
+            <h3>Facility and Delivery Address</h3>
+            <p>
+                <strong><?= e($order["facility_name"] ?: "Individual customer") ?></strong><br>
                 <?= nl2br(e($order["delivery_address"])) ?>
+            </p>
+
+            <h3>Order Reference Information</h3>
+            <p>
+                <strong>Order:</strong> <?= e($order["order_number"]) ?><br>
+
+                <?php if (!empty($order["quotation_number"])): ?>
+                    <strong>Original quotation:</strong>
+                    <a href="quotation_view.php?id=<?= (int) $order["quotation_id"] ?>">
+                        <?= e($order["quotation_number"]) ?>
+                    </a>
+                <?php else: ?>
+                    <strong>Original quotation:</strong> Standard customer checkout
+                <?php endif; ?>
             </p>
 
             <?php if (!empty($order["notes"])): ?>
@@ -486,7 +576,9 @@ if (
                                 <th>When</th>
                                 <th>Phone</th>
                                 <th>Amount</th>
-                                <th>Result</th>
+                                <th>Status</th>
+                                <th>Safaricom Result</th>
+                                <th>Checkout Reference</th>
                                 <th>Receipt</th>
                             </tr>
                         </thead>
@@ -497,12 +589,22 @@ if (
                                     <td><?= e($mp["phone"]) ?></td>
                                     <td>KES <?= number_format((float) $mp["amount"], 2) ?></td>
                                     <td>
-                                        <?= e(ucfirst($mp["status"])) ?>
-                                        <?php if ($mp["status"] === "failed" && !empty($mp["result_desc"])): ?>
+                                        <?php if ($mp["status"] === "review"): ?>
+                                            <strong style="color:#9F1717;">REVIEW REQUIRED</strong>
+                                        <?php else: ?>
+                                            <?= e(ucfirst($mp["status"])) ?>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?= $mp["result_code"] !== null ? e((string) $mp["result_code"]) : "—" ?>
+                                        <?php if (!empty($mp["result_desc"])): ?>
                                             <br><small><?= e($mp["result_desc"]) ?></small>
                                         <?php endif; ?>
                                     </td>
-                                    <td><?= e($mp["mpesa_receipt"] ?? "") ?></td>
+                                    <td style="word-break:break-all;">
+                                        <small><?= e($mp["checkout_request_id"]) ?></small>
+                                    </td>
+                                    <td><?= e($mp["mpesa_receipt"] ?? "") ?: "—" ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -583,7 +685,17 @@ if (
             </div>
         </section>
 
-        <?php if ($order["payment_status"] !== "paid" && $order["status"] !== "cancelled"): ?>
+        <?php if ($mpesaUnderReview && $order["status"] !== "cancelled"): ?>
+        <section class="product-form-section">
+            <h2>Payment requires review</h2>
+            <p class="notice error">
+                An M-Pesa payment discrepancy has been detected.
+                Do not confirm payment or dispatch this order until the
+                received amount has been independently verified and the
+                discrepancy resolved.
+            </p>
+        </section>
+        <?php elseif ($order["payment_status"] !== "paid" && $order["status"] !== "cancelled"): ?>
         <section class="product-form-section">
             <h2>Confirm payment</h2>
             <p>
@@ -612,7 +724,12 @@ if (
         <section class="product-form-section">
             <h2>Update status</h2>
 
-            <?php if ($shippingBlocked): ?>
+            <?php if ($shippingBlocked && $mpesaUnderReview): ?>
+                <p class="notice error">
+                    Dispatch is blocked because an M-Pesa payment discrepancy
+                    requires administrator review.
+                </p>
+            <?php elseif ($shippingBlocked): ?>
                 <p class="notice error">
                     This is a pay-before-delivery order. It can be dispatched only
                     after payment is confirmed above.

@@ -306,6 +306,79 @@ function mpesaApplyResult(PDO $pdo, string $checkoutId, int $resultCode, string 
         $now = date("Y-m-d H:i:s");
         $receipt = isset($meta["receipt"]) ? mb_substr((string) $meta["receipt"], 0, 30) : null;
 
+        // Verify the callback amount before accepting or finalizing success.
+        // This also protects payments already confirmed by an earlier STK query.
+        if (
+            $resultCode === 0 &&
+            isset($meta["amount"]) &&
+            is_numeric($meta["amount"]) &&
+            round((float) $meta["amount"], 2) !== round((float) $payment["amount"], 2)
+        ) {
+            $received = (float) $meta["amount"];
+            $expected = (float) $payment["amount"];
+            $difference = $received < $expected ? "underpayment" : "overpayment";
+
+            $resultDesc = "M-Pesa amount mismatch: "
+                . $difference
+                . ". Received KES " . number_format($received, 2)
+                . "; expected KES " . number_format($expected, 2)
+                . ". Administrator review required.";
+
+            $pdo->prepare("
+                UPDATE mpesa_payments
+                SET status = 'review',
+                    result_code = 9998,
+                    result_desc = :desc,
+                    mpesa_receipt = COALESCE(NULLIF(:receipt, ''), mpesa_receipt),
+                    updated_at = :now
+                WHERE id = :id
+            ")->execute([
+                ":desc" => mb_substr($resultDesc, 0, 255),
+                ":receipt" => $receipt,
+                ":now" => $now,
+                ":id" => (int) $payment["id"],
+            ]);
+
+            $shouldNotify = !(
+                $payment["status"] === "review" &&
+                (int) ($payment["result_code"] ?? -1) === 9998
+            );
+
+            $pdo->commit();
+
+            if ($shouldNotify) {
+                notifyAdmins(
+                    $pdo,
+                    "M-Pesa amount discrepancy requires review",
+                    "Order " . orderReference((int) $payment["order_id"])
+                    . ": " . $resultDesc
+                    . " Verify the transaction before releasing the order.",
+                    "payment"
+                );
+            }
+
+            return "review";
+        }
+
+        // Keep discrepancies under review until an administrator resolves them.
+        if ($payment["status"] === "review") {
+            if ($receipt !== null && $receipt !== "" && empty($payment["mpesa_receipt"])) {
+                $pdo->prepare("
+                    UPDATE mpesa_payments
+                    SET mpesa_receipt = :receipt, updated_at = :now
+                    WHERE id = :id
+                ")->execute([
+                    ":receipt" => $receipt,
+                    ":now" => $now,
+                    ":id" => (int) $payment["id"]
+                ]);
+            }
+
+            $pdo->commit();
+
+            return "review";
+        }
+
         // Already settled: only fill in a receipt number that arrived later.
         if ($payment["status"] === "success") {
             if ($receipt !== null && $receipt !== "" && empty($payment["mpesa_receipt"])) {
@@ -318,19 +391,30 @@ function mpesaApplyResult(PDO $pdo, string $checkoutId, int $resultCode, string 
             return "success";
         }
 
+        // Safaricom code 4999 means the transaction is still processing.
+        // Keep it pending, even if an earlier check marked it failed.
+        if ($resultCode === 4999) {
+            $pdo->prepare("
+                UPDATE mpesa_payments
+                SET status = 'pending', result_code = :code,
+                    result_desc = :desc, updated_at = :now
+                WHERE id = :id
+            ")->execute([
+                ":code" => $resultCode,
+                ":desc" => mb_substr($resultDesc, 0, 255),
+                ":now"  => $now,
+                ":id"   => (int) $payment["id"],
+            ]);
+
+            $pdo->commit();
+
+            return "pending";
+        }
+
         if ($payment["status"] === "failed" && $resultCode !== 0) {
             $pdo->commit();
 
             return "failed";
-        }
-
-        // A "success" that paid less than the order needs is not accepted.
-        if ($resultCode === 0 && isset($meta["amount"]) && (float) $meta["amount"] < (float) $payment["amount"]) {
-            $resultCode = 9999;
-            $resultDesc = "Amount received (" . $meta["amount"] . ") is less than the amount due (" . $payment["amount"] . ").";
-            $notify = ["admin_only", $payment, "M-Pesa amount mismatch",
-                "A payment for order " . orderReference((int) $payment["order_id"])
-                . " reported a different amount than requested. Check it in M-Pesa before delivering."];
         }
 
         if ($resultCode === 0) {
@@ -435,13 +519,6 @@ function mpesaRefreshPending(PDO $pdo, array $payment): string
 
             return $outcome === "unknown" ? "pending" : $outcome;
         }
-    }
-
-    // Safaricom never answered: stop waiting after 5 minutes.
-    if ($age > 300) {
-        $outcome = mpesaApplyResult($pdo, (string) $payment["checkout_request_id"], 1037, "No response from the phone.");
-
-        return $outcome === "unknown" ? "pending" : $outcome;
     }
 
     return "pending";
