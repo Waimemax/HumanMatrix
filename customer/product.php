@@ -73,54 +73,85 @@ try {
     $categories = $categoryStmt->fetchAll(PDO::FETCH_ASSOC);
 
     
-    // Load active products with optional category and search filters.
-    $sql = "
-        SELECT
-            p.id,
-            p.name,
-p.description,
-p.price,
-p.pricing_type,
-p.stock_quantity,
-            p.image,
-            c.name AS category_name
+    // Display 20 products per page.
+    $perPage = 20;
+    $pageValue = $_GET["page"] ?? 1;
+    $currentPage = (
+        is_scalar($pageValue) &&
+        filter_var((string) $pageValue, FILTER_VALIDATE_INT) !== false
+    ) ? max(1, (int) $pageValue) : 1;
+
+    // Build the filters once so the count and product queries match.
+    $whereSql = "
         FROM products p
         INNER JOIN categories c ON p.category_id = c.id
         WHERE p.status = 'active'
     ";
-
     $params = [];
 
     if ($selectedCategory > 0) {
-        $sql .= " AND p.category_id = :category_id";
+        $whereSql .= " AND p.category_id = :category_id";
         $params[":category_id"] = $selectedCategory;
     }
 
     if ($searchTerm !== "") {
-        $sql .= "
+        $whereSql .= "
             AND (
                 p.name LIKE :search_name
                 OR p.description LIKE :search_description
                 OR c.name LIKE :search_category
             )
         ";
-
         $searchValue = "%" . $searchTerm . "%";
         $params[":search_name"] = $searchValue;
         $params[":search_description"] = $searchValue;
         $params[":search_category"] = $searchValue;
     }
 
-    $sql .= " ORDER BY p.created_at DESC, p.id DESC";
+    // Count all matching products before applying pagination.
+    $countStmt = $pdo->prepare("SELECT COUNT(*) " . $whereSql);
+    foreach ($params as $key => $value) {
+        $countStmt->bindValue($key, $value);
+    }
+    $countStmt->execute();
+    $totalProducts = (int) $countStmt->fetchColumn();
 
+    $totalPages = max(1, (int) ceil($totalProducts / $perPage));
+    $currentPage = min($currentPage, $totalPages);
+    $offset = ($currentPage - 1) * $perPage;
+
+    // Retrieve only the products for the selected page.
+    $sql = "
+        SELECT
+            p.id,
+            p.name,
+            p.description,
+            p.price,
+            p.pricing_type,
+            p.stock_quantity,
+            p.image,
+            c.name AS category_name
+        " . $whereSql . "
+        ORDER BY p.created_at DESC, p.id DESC
+        LIMIT :limit OFFSET :offset
+    ";
     $stmt = $pdo->prepare($sql);
-
     foreach ($params as $key => $value) {
         $stmt->bindValue($key, $value);
     }
-
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
     $stmt->execute();
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Preserve the active filters when navigating between pages.
+    $paginationParams = [];
+    if ($selectedCategory > 0) {
+        $paginationParams["category"] = $selectedCategory;
+    }
+    if ($searchTerm !== "") {
+        $paginationParams["search"] = $searchTerm;
+    }
 } catch (PDOException $exception) {
     error_log("HumanMatrix catalogue error: " . $exception->getMessage());
     $error = true;
@@ -134,6 +165,12 @@ p.stock_quantity,
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Medical Equipment | HumanMatrix</title>
     <link rel="stylesheet" href="../assets/css/customer.css?v=20261223-2">
+    <style>
+        .catalogue-pagination-info { margin: 24px 0 12px; text-align: center; color: #52615a; font-size: 0.95rem; }
+        .catalogue-pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 0 auto 28px; }
+        .catalogue-pagination a { display: inline-flex; min-width: 40px; min-height: 40px; padding: 8px 12px; justify-content: center; align-items: center; border: 1px solid #d7e0d9; border-radius: 8px; color: #2B723A; background: #fff; text-decoration: none; font-weight: 600; }
+        .catalogue-pagination a:hover, .catalogue-pagination a.active { color: #fff; background: #2B723A; border-color: #2B723A; }
+    </style>
 </head>
 <body>
 <header class="catalogue-header">
@@ -243,8 +280,8 @@ p.stock_quantity,
             </div>
 
             <span class="catalogue-count">
-                <?= count($products) ?>
-                <?= count($products) === 1 ? "product" : "products" ?>
+                <?= $totalProducts ?>
+                <?= $totalProducts === 1 ? "product" : "products" ?>
             </span>
         </div>
 
@@ -428,6 +465,36 @@ p.stock_quantity,
                     </article>
                 <?php endforeach; ?>
             </div>
+
+            <?php if ($totalProducts > 0): ?>
+                <div class="catalogue-pagination-info">
+                    Showing <?= $offset + 1 ?>–<?= $offset + count($products) ?>
+                    of <?= $totalProducts ?> products
+                </div>
+
+                <?php if ($totalPages > 1): ?>
+                    <nav class="catalogue-pagination" aria-label="Product pages">
+                        <?php if ($currentPage > 1): ?>
+                            <?php $previousParams = $paginationParams; $previousParams["page"] = $currentPage - 1; ?>
+                            <a href="product.php?<?= e(http_build_query($previousParams)) ?>">Previous</a>
+                        <?php endif; ?>
+
+                        <?php for ($pageNumber = 1; $pageNumber <= $totalPages; $pageNumber++): ?>
+                            <?php $pageParams = $paginationParams; $pageParams["page"] = $pageNumber; ?>
+                            <a
+                                href="product.php?<?= e(http_build_query($pageParams)) ?>"
+                                class="<?= $pageNumber === $currentPage ? 'active' : '' ?>"
+                                <?= $pageNumber === $currentPage ? 'aria-current="page"' : '' ?>
+                            ><?= $pageNumber ?></a>
+                        <?php endfor; ?>
+
+                        <?php if ($currentPage < $totalPages): ?>
+                            <?php $nextParams = $paginationParams; $nextParams["page"] = $currentPage + 1; ?>
+                            <a href="product.php?<?= e(http_build_query($nextParams)) ?>">Next</a>
+                        <?php endif; ?>
+                    </nav>
+                <?php endif; ?>
+            <?php endif; ?>
 
         <?php endif; ?>
     </section>
