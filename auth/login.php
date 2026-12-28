@@ -6,6 +6,11 @@ require_once "../config/database.php";
 
 $message = "";
 
+// Generate a CSRF token for the login form.
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
 if (isset($_GET["reset"])) {
     $message = "Your password has been changed. Please sign in with your new password.";
 }
@@ -76,6 +81,16 @@ function clearLoginFailures(PDO $pdo, string $email): void
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $submittedToken = $_POST["csrf_token"] ?? "";
+
+    if (
+        !is_string($submittedToken) ||
+        !hash_equals($_SESSION["csrf_token"], $submittedToken)
+    ) {
+        http_response_code(403);
+        exit("Invalid security token. Please refresh the page and try again.");
+    }
 
     $email = trim((string) ($_POST["email"] ?? ""));
     $password = (string) ($_POST["password"] ?? "");
@@ -221,6 +236,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <?php endif; ?>
 
                 <form method="POST" action="" class="auth-form">
+
+                <input
+    type="hidden"
+    name="csrf_token"
+    value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+>
 
                     <div class="form-group">
                         <label for="email">Email address</label>

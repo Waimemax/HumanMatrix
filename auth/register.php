@@ -1,6 +1,11 @@
 <?php
 
-require_once "../config/database.php";
+require_once __DIR__ . "/../includes/session.php";
+require_once __DIR__ . "/../config/database.php";
+
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
 
 $message = "";
 
@@ -12,6 +17,16 @@ $facilityStmt = $pdo->query(
 $facilities = $facilityStmt->fetchAll(PDO::FETCH_ASSOC);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $submittedToken = $_POST["csrf_token"] ?? "";
+
+    if (
+        !is_string($submittedToken) ||
+        !hash_equals($_SESSION["csrf_token"], $submittedToken)
+    ) {
+        http_response_code(403);
+        exit("Invalid security token. Please refresh the page and try again.");
+    }
 
     $full_name = trim($_POST["full_name"] ?? "");
     $email = trim($_POST["email"] ?? "");
@@ -204,6 +219,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <?php endif; ?>
 
                 <form method="POST" action="" class="auth-form">
+
+                <input
+    type="hidden"
+    name="csrf_token"
+    value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+>
 
                     <div class="form-group">
                         <label for="full_name">Full name</label>
