@@ -50,19 +50,73 @@ if ($user && $_SERVER["REQUEST_METHOD"] === "POST") {
         try {
             $pdo->beginTransaction();
 
-            $pdo->prepare("UPDATE users SET password = :hash WHERE id = :id")
-                ->execute([":hash" => password_hash($new, PASSWORD_DEFAULT), ":id" => (int) $user["id"]]);
+            // Recheck and lock the reset token before changing the password.
+            $lockStmt = $pdo->prepare("
+                SELECT r.id AS reset_id, u.id, u.email
+                FROM password_resets r
+                INNER JOIN users u ON u.id = r.user_id
+                WHERE r.token_hash = :hash
+                  AND r.used_at IS NULL
+                  AND r.expires_at > :now
+                  AND u.status = 'active'
+                LIMIT 1
+                FOR UPDATE
+            ");
 
-            // This link and any other open links are now finished.
-            $pdo->prepare("UPDATE password_resets SET used_at = :now WHERE user_id = :id AND used_at IS NULL")
-                ->execute([":now" => date("Y-m-d H:i:s"), ":id" => (int) $user["id"]]);
+            $lockStmt->execute([
+                ":hash" => hash("sha256", $secret),
+                ":now" => date("Y-m-d H:i:s")
+            ]);
 
-            // Lift any sign-in lock that failed attempts had caused.
-            $pdo->prepare("DELETE FROM activity_logs WHERE action = 'login_failed' AND description = :email")
-                ->execute([":email" => mb_substr(strtolower((string) $user["email"]), 0, 150)]);
+            $lockedUser = $lockStmt->fetch(PDO::FETCH_ASSOC);
 
-            $pdo->commit();
-        } catch (PDOException $exception) {
+            if (!$lockedUser) {
+                $pdo->rollBack();
+                $user = null;
+            } else {
+                // Change the password only after the token is locked and verified.
+                $updatePassword = $pdo->prepare("
+                    UPDATE users
+                    SET password = :hash
+                    WHERE id = :id AND status = 'active'
+                ");
+
+                $updatePassword->execute([
+                    ":hash" => password_hash($new, PASSWORD_DEFAULT),
+                    ":id" => (int) $lockedUser["id"]
+                ]);
+
+                if ($updatePassword->rowCount() !== 1) {
+                    throw new RuntimeException("Password update did not affect exactly one user.");
+                }
+
+                // Invalidate this link and every other outstanding reset link.
+                $pdo->prepare("
+                    UPDATE password_resets
+                    SET used_at = :now
+                    WHERE user_id = :id AND used_at IS NULL
+                ")->execute([
+                    ":now" => date("Y-m-d H:i:s"),
+                    ":id" => (int) $lockedUser["id"]
+                ]);
+
+                // Clear failed sign-in attempts for this account.
+                $pdo->prepare("
+                    DELETE FROM activity_logs
+                    WHERE action = 'login_failed' AND description = :email
+                ")->execute([
+                    ":email" => mb_substr(
+                        strtolower((string) $lockedUser["email"]),
+                        0,
+                        150
+                    )
+                ]);
+
+                $pdo->commit();
+
+                $user = $lockedUser;
+            }
+        } catch (Throwable $exception) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
@@ -71,7 +125,7 @@ if ($user && $_SERVER["REQUEST_METHOD"] === "POST") {
             $error = "We couldn't change your password. Please try again.";
         }
 
-        if ($error === "") {
+        if ($user && $error === "") {
             createNotification(
                 $pdo,
                 (int) $user["id"],

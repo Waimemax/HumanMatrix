@@ -217,6 +217,8 @@ CREATE TABLE activity_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     INDEX idx_activity_logs_user (user_id),
+    INDEX idx_activity_logs_email_rate (action, description(150), created_at),
+    INDEX idx_activity_logs_ip_rate (action, ip_address, created_at),
 
     CONSTRAINT fk_activity_logs_user
         FOREIGN KEY (user_id)
