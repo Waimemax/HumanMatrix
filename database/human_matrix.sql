@@ -17,6 +17,7 @@ CREATE TABLE users (
     email VARCHAR(150) NOT NULL UNIQUE,
     phone VARCHAR(20) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    session_version INT UNSIGNED NOT NULL DEFAULT 1,
     role ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
     status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -217,6 +218,8 @@ CREATE TABLE activity_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     INDEX idx_activity_logs_user (user_id),
+    INDEX idx_activity_logs_email_rate (action, description(150), created_at),
+    INDEX idx_activity_logs_ip_rate (action, ip_address, created_at),
 
     CONSTRAINT fk_activity_logs_user
         FOREIGN KEY (user_id)

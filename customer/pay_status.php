@@ -2,6 +2,8 @@
 // Answers the "waiting for payment" page with the payment's current state.
 // Save as: customer/pay_status.php
 require_once __DIR__ . "/../includes/session.php";
+require_once __DIR__ . "/../includes/auth_guard.php";
+humanMatrixValidateSession("../auth/login.php");
 
 header("Content-Type: application/json");
 header("Cache-Control: no-store");
