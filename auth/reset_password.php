@@ -77,7 +77,8 @@ if ($user && $_SERVER["REQUEST_METHOD"] === "POST") {
                 // Change the password only after the token is locked and verified.
                 $updatePassword = $pdo->prepare("
                     UPDATE users
-                    SET password = :hash
+                    SET password = :hash,
+                        session_version = session_version + 1
                     WHERE id = :id AND status = 'active'
                 ");
 

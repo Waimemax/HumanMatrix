@@ -112,7 +112,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
 
         $sql = "SELECT id, full_name, email, password, role, status,
-                       account_type, facility_id
+                       account_type, facility_id, session_version
                 FROM users
                 WHERE email = ?
                 LIMIT 1";
@@ -142,6 +142,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             session_regenerate_id(true);
 
             $_SESSION["user_id"] = $user["id"];
+            $_SESSION["session_version"] = (int) $user["session_version"];
             $_SESSION["full_name"] = $user["full_name"];
             $_SESSION["email"] = $user["email"];
             $_SESSION["role"] = $user["role"];

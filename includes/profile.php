@@ -111,18 +111,34 @@ function changePassword(
             return "Choose a new password that is different from your current one.";
         }
 
-        $update = $pdo->prepare("UPDATE users SET password = :hash WHERE id = :id");
+        $update = $pdo->prepare("
+            UPDATE users
+            SET password = :hash,
+                session_version = session_version + 1
+            WHERE id = :id
+        ");
         $update->execute([
             ":hash" => password_hash($new, PASSWORD_DEFAULT),
             ":id"   => $userId,
         ]);
+
+        if ($update->rowCount() !== 1) {
+            throw new RuntimeException("Password update did not affect exactly one user.");
+        }
+
+        // Keep this browser session valid with the new version.
+        $versionStmt = $pdo->prepare("
+            SELECT session_version FROM users WHERE id = :id LIMIT 1
+        ");
+        $versionStmt->execute([":id" => $userId]);
+        $_SESSION["session_version"] = (int) $versionStmt->fetchColumn();
 
         // A successful change clears the wrong-attempt count.
         $clear = $pdo->prepare("
             DELETE FROM activity_logs WHERE user_id = :id AND action = 'password_change_failed'
         ");
         $clear->execute([":id" => $userId]);
-    } catch (PDOException $exception) {
+    } catch (Throwable $exception) {
         error_log("HumanMatrix password change error: " . $exception->getMessage());
 
         return "We couldn't change your password. Please try again.";
