@@ -1,6 +1,8 @@
 
 <?php
 require_once __DIR__ . "/../includes/logout_form.php";
+require_once __DIR__ . "/../includes/auth_guard.php";
+humanMatrixValidateSession("../auth/login.php");
 
 if (!isset($_SESSION["user_id"])) {
     header("Location: ../auth/login.php");
