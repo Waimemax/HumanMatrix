@@ -79,6 +79,27 @@ try {
         }
     }
 
+     // Determine pagination for the selected delivery view.
+    $perPage = 20;
+    $page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+    if ($page === false || $page === null || $page < 1) {
+        $page = 1;
+    }
+
+    $totalDeliveries = (int) $counts[$view];
+
+    $totalPages = max(
+        1,
+        (int) ceil($totalDeliveries / $perPage)
+    );
+
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
     $sql = "
         SELECT o.id, o.facility_name, o.contact_phone, o.delivery_address, o.status,
                d.estimated_delivery, d.dispatch_date, d.delivered_date
@@ -95,9 +116,20 @@ try {
     }
 
     // Earliest expected delivery first; unscheduled orders last.
-    $sql .= " ORDER BY (d.estimated_delivery IS NULL) ASC, d.estimated_delivery ASC, o.id DESC";
+    $sql .= "
+        ORDER BY
+            (d.estimated_delivery IS NULL) ASC,
+            d.estimated_delivery ASC,
+            o.id DESC
+        LIMIT :limit OFFSET :offset
+    ";
 
-    $deliveries = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    $deliveryStmt = $pdo->prepare($sql);
+    $deliveryStmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $deliveryStmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+    $deliveryStmt->execute();
+
+    $deliveries = $deliveryStmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $exception) {
     error_log("Admin deliveries error: " . $exception->getMessage());
     $error = "The deliveries could not be loaded. Please try again.";
@@ -139,7 +171,10 @@ try {
                 <?php endforeach; ?>
             </p>
 
-            <p>Showing: <strong><?= count($deliveries) ?></strong> delivery(ies)</p>
+            <p>
+            Showing <?= count($deliveries) ?> of
+           <strong><?= $totalDeliveries ?></strong> delivery(ies)
+            </p>
 
             <?php if (count($deliveries) === 0): ?>
                 <p>
@@ -213,7 +248,35 @@ try {
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-            </div>
+                        </div>
+
+            <?php if ($totalPages > 1): ?>
+                <div class="pagination">
+
+                    <?php if ($page > 1): ?>
+                        <a href="deliveries.php?view=<?= e($view) ?>&page=<?= $page - 1 ?>"
+                           class="secondary-button">Previous</a>
+                    <?php endif; ?>
+
+                    <?php
+                    $startPage = max(1, $page - 2);
+                    $endPage = min($totalPages, $page + 2);
+                    ?>
+
+                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                        <a href="deliveries.php?view=<?= e($view) ?>&page=<?= $i ?>"
+                           class="<?= $i === $page ? 'primary-button' : 'secondary-button' ?>">
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a href="deliveries.php?view=<?= e($view) ?>&page=<?= $page + 1 ?>"
+                           class="secondary-button">Next</a>
+                    <?php endif; ?>
+
+                </div>
+            <?php endif; ?>
 
             <?php endif; ?>
         </section>
