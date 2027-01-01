@@ -21,6 +21,8 @@ function humanMatrixValidateSession(string $loginUrl): void
     }
 
     // Load the database only for authenticated requests.
+    // Keep the connection available to the calling page.
+    global $pdo;
     require_once __DIR__ . "/../config/database.php";
 
     try {

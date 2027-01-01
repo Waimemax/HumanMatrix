@@ -61,6 +61,17 @@ $enquiries = [];
 $counts = array_fill_keys($statuses, 0);
 $error = "";
 
+$perPage = 20;
+$page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+if ($page === false || $page === null || $page < 1) {
+    $page = 1;
+}
+
+$offset = ($page - 1) * $perPage;
+$totalEnquiries = 0;
+$totalPages = 1;
+
 try {
     // Count enquiries under each status.
     $countStmt = $pdo->query("
@@ -73,7 +84,43 @@ try {
         $counts[$row["status"]] = (int) $row["total"];
     }
 
-    // Retrieve enquiries and the number of products requested.
+       // Build the enquiry query and filters.
+    $fromSql = "
+        FROM product_enquiries e
+    ";
+
+    $conditions = [];
+    $params = [];
+
+    if ($filter !== "") {
+        $conditions[] = "e.status = :status";
+        $params[":status"] = $filter;
+    }
+
+    $whereSql = "";
+
+    if (!empty($conditions)) {
+        $whereSql = " WHERE " . implode(" AND ", $conditions);
+    }
+
+    // Count all enquiries matching the selected status.
+    $countStmt = $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    );
+
+    $countStmt->execute($params);
+    $totalEnquiries = (int) $countStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($totalEnquiries / $perPage));
+
+    // Keep the requested page within the available range.
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve only the enquiries required for this page.
     $sql = "
         SELECT
             e.id,
@@ -90,21 +137,21 @@ try {
                 FROM product_enquiry_items i
                 WHERE i.enquiry_id = e.id
             ) AS item_count
-        FROM product_enquiries e
+        " . $fromSql . $whereSql . "
+        ORDER BY e.id DESC
+        LIMIT :limit OFFSET :offset
     ";
 
-    $params = [];
+    $stmt = $pdo->prepare($sql);
 
-    if ($filter !== "") {
-        $sql .= " WHERE e.status = :status";
-        $params[":status"] = $filter;
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value, PDO::PARAM_STR);
     }
 
-    $sql .= " ORDER BY e.id DESC";
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-
+    $stmt->execute();
     $enquiries = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $exception) {
@@ -156,10 +203,11 @@ try {
                 <?php endforeach; ?>
             </p>
 
-            <p>
-                Showing: <strong><?= count($enquiries) ?></strong>
-                enquiry/enquiries
-            </p>
+           <p>
+    Showing <strong><?= $totalEnquiries === 0 ? 0 : $offset + 1 ?></strong>
+    to <strong><?= min($offset + count($enquiries), $totalEnquiries) ?></strong>
+    of <strong><?= $totalEnquiries ?></strong> enquiries
+</p>
 
             <?php if (empty($enquiries)): ?>
 
@@ -239,6 +287,48 @@ try {
 
                     </table>
                 </div>
+
+                            <?php if ($totalPages > 1): ?>
+                <?php
+                $pageParams = [];
+
+                if ($filter !== "") {
+                    $pageParams["status"] = $filter;
+                }
+
+                $pageUrl = "enquiries.php?" . http_build_query($pageParams);
+                $startPage = max(1, $page - 2);
+                $endPage = min($totalPages, $page + 2);
+                ?>
+
+                <nav aria-label="Enquiries pagination"
+                     style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:20px 0;">
+
+                    <?php if ($page > 1): ?>
+                        <a class="secondary-button"
+                           href="<?= e($pageUrl . "&page=" . ($page - 1)) ?>">
+                            Previous
+                        </a>
+                    <?php endif; ?>
+
+                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                        <a href="<?= e($pageUrl . "&page=" . $i) ?>"
+                           <?= $i === $page
+                               ? 'style="font-weight:700;background:#183F27;color:#fff;padding:8px 12px;border-radius:5px;text-decoration:none;"'
+                               : 'style="padding:8px 12px;border:1px solid #ccc;border-radius:5px;text-decoration:none;"' ?>>
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a class="secondary-button"
+                           href="<?= e($pageUrl . "&page=" . ($page + 1)) ?>">
+                            Next
+                        </a>
+                    <?php endif; ?>
+
+                </nav>
+            <?php endif; ?>
 
             <?php endif; ?>
 

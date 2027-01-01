@@ -62,6 +62,17 @@ $counts = array_fill_keys($statuses, 0);
 $quotations = [];
 $error = "";
 
+$perPage = 20;
+$page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+if ($page === false || $page === null || $page < 1) {
+    $page = 1;
+}
+
+$offset = ($page - 1) * $perPage;
+$totalQuotations = 0;
+$totalPages = 1;
+
 try {
     $countStmt = $pdo->query("
         SELECT status, COUNT(*) AS total
@@ -73,6 +84,118 @@ try {
         $counts[$row["status"]] = (int) $row["total"];
     }
 
+       $fromSql = "
+        FROM quotations q
+        INNER JOIN product_enquiries e ON e.id = q.enquiry_id
+    ";
+
+    $conditions = [];
+    $params = [];
+
+    if ($filter !== "") {
+        $conditions[] = "q.status = :status";
+        $params[":status"] = $filter;
+    }
+
+    $whereSql = "";
+
+    if (!empty($conditions)) {
+        $whereSql = " WHERE " . implode(" AND ", $conditions);
+    }
+
+    $countFilteredStmt = $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    );
+    $countFilteredStmt->execute($params);
+    $filteredQuotations = (int) $countFilteredStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($filteredQuotations / $perPage));
+
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve only the quotations required for this page.
+    $fromSql = "
+        FROM quotations q
+        INNER JOIN product_enquiries e ON e.id = q.enquiry_id
+    ";
+
+    $conditions = [];
+    $params = [];
+
+    if ($filter !== "") {
+        $conditions[] = "q.status = :status";
+        $params[":status"] = $filter;
+    }
+
+    $whereSql = "";
+
+    if (!empty($conditions)) {
+        $whereSql = " WHERE " . implode(" AND ", $conditions);
+    }
+
+    // Count quotations matching the selected status.
+    $filteredQuotations = (int) $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    )->execute($params);
+
+    $countFilteredStmt = $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    );
+    $countFilteredStmt->execute($params);
+    $filteredQuotations = (int) $countFilteredStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($filteredQuotations / $perPage));
+
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve only the quotations required for this page.
+      $fromSql = "
+        FROM quotations q
+        INNER JOIN product_enquiries e ON e.id = q.enquiry_id
+    ";
+
+    $conditions = [];
+    $params = [];
+
+    if ($filter !== "") {
+        $conditions[] = "q.status = :status";
+        $params[":status"] = $filter;
+    }
+
+    $whereSql = "";
+
+    if (!empty($conditions)) {
+        $whereSql = " WHERE " . implode(" AND ", $conditions);
+    }
+
+    // Count quotations matching the selected status.
+    $filteredQuotations = (int) $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    )->execute($params);
+
+    $countFilteredStmt = $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    );
+    $countFilteredStmt->execute($params);
+    $filteredQuotations = (int) $countFilteredStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($filteredQuotations / $perPage));
+
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve only the quotations required for this page.
     $sql = "
         SELECT
             q.id,
@@ -87,21 +210,21 @@ try {
             q.status,
             q.created_at,
             e.enquiry_number
-        FROM quotations q
-        INNER JOIN product_enquiries e ON e.id = q.enquiry_id
+        " . $fromSql . $whereSql . "
+        ORDER BY q.id DESC
+        LIMIT :limit OFFSET :offset
     ";
 
-    $params = [];
+    $stmt = $pdo->prepare($sql);
 
-    if ($filter !== "") {
-        $sql .= " WHERE q.status = :status";
-        $params[":status"] = $filter;
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value, PDO::PARAM_STR);
     }
 
-    $sql .= " ORDER BY q.id DESC LIMIT 100";
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
+    $stmt->execute();
     $quotations = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $exception) {
@@ -169,10 +292,16 @@ $totalQuotations = array_sum($counts);
                 <div>
                     <h2>Quotations</h2>
                     <p>
-                        <?= $filter !== ""
-                            ? "Showing " . quotationEscape(quotationStatusLabel($filter)) . " quotations."
-                            : "Showing the latest quotations." ?>
-                    </p>
+    <?= $filter !== ""
+        ? "Showing " . quotationEscape(quotationStatusLabel($filter)) . " quotations."
+        : "Showing quotations." ?>
+</p>
+
+<p>
+    Showing <strong><?= $filteredQuotations === 0 ? 0 : $offset + 1 ?></strong>
+    to <strong><?= min($offset + count($quotations), $filteredQuotations) ?></strong>
+    of <strong><?= $filteredQuotations ?></strong> matching quotations.
+</p>
                 </div>
 
                 <a href="enquiries.php" class="primary-button"
@@ -267,6 +396,48 @@ $totalQuotations = array_sum($counts);
                         </tbody>
                     </table>
                 </div>
+
+                <?php if ($totalPages > 1): ?>
+                    <?php
+                    $pageParams = [];
+
+                    if ($filter !== "") {
+                        $pageParams["status"] = $filter;
+                    }
+
+                    $pageUrl = "quotations.php?" . http_build_query($pageParams);
+                    $startPage = max(1, $page - 2);
+                    $endPage = min($totalPages, $page + 2);
+                    ?>
+
+                    <nav aria-label="Quotation pagination"
+                         style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:20px 0;">
+
+                        <?php if ($page > 1): ?>
+                            <a class="secondary-button"
+                               href="<?= quotationEscape($pageUrl . "&page=" . ($page - 1)) ?>">
+                                Previous
+                            </a>
+                        <?php endif; ?>
+
+                        <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                            <a href="<?= quotationEscape($pageUrl . "&page=" . $i) ?>"
+                               <?= $i === $page
+                                   ? 'style="font-weight:700;background:#183F27;color:#fff;padding:8px 12px;border-radius:5px;text-decoration:none;"'
+                                   : 'style="padding:8px 12px;border:1px solid #ccc;border-radius:5px;text-decoration:none;"' ?>>
+                                <?= $i ?>
+                            </a>
+                        <?php endfor; ?>
+
+                        <?php if ($page < $totalPages): ?>
+                            <a class="secondary-button"
+                               href="<?= quotationEscape($pageUrl . "&page=" . ($page + 1)) ?>">
+                                Next
+                            </a>
+                        <?php endif; ?>
+
+                    </nav>
+                <?php endif; ?>
 
             <?php endif; ?>
 
