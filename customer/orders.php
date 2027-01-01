@@ -70,6 +70,14 @@ $orders = [];
 $counts = ["all" => 0, "active" => 0, "delivered" => 0, "cancelled" => 0];
 $error = false;
 
+$perPage = 20;
+$page = isset($_GET["page"]) && is_scalar($_GET["page"])
+    ? max(1, (int) $_GET["page"])
+    : 1;
+
+$totalFiltered = 0;
+$totalPages = 1;
+
 try {
     $countStmt = $pdo->prepare("
         SELECT status, COUNT(*) AS total
@@ -109,11 +117,24 @@ try {
         $sql .= " AND o.status = 'cancelled'";
     }
 
-    $sql .= " ORDER BY o.id DESC LIMIT 100";
+// Calculate the total orders in the selected filter.
+$totalFiltered = (int) $counts[$filter];
+$totalPages = max(1, (int) ceil($totalFiltered / $perPage));
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([":user_id" => $userId]);
-    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Keep the requested page within the available range.
+$page = min($page, $totalPages);
+$offset = ($page - 1) * $perPage;
+
+// Load only the orders required for the current page.
+$sql .= " ORDER BY o.id DESC LIMIT :limit OFFSET :offset";
+
+$stmt = $pdo->prepare($sql);
+$stmt->bindValue(":user_id", $userId, PDO::PARAM_INT);
+$stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+$stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+$stmt->execute();
+
+$orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $exception) {
     error_log("HumanMatrix My Orders error: " . $exception->getMessage());
     $error = true;
@@ -243,6 +264,33 @@ try {
                 </table>
             </div>
         <?php endif; ?>
+
+              <?php if (!$error && $totalPages > 1): ?>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:20px;">
+                  <span>
+                      Showing <?= (int) (($page - 1) * $perPage + 1) ?>
+                      –
+                      <?= (int) min($page * $perPage, $totalFiltered) ?>
+                      of <?= (int) $totalFiltered ?> orders
+                  </span>
+
+                  <div style="display:flex; gap:10px; align-items:center;">
+                      <?php if ($page > 1): ?>
+                          <a href="orders.php?view=<?= e($filter) ?>&page=<?= $page - 1 ?>">
+                              &laquo; Previous
+                          </a>
+                      <?php endif; ?>
+
+                      <span>Page <?= (int) $page ?> of <?= (int) $totalPages ?></span>
+
+                      <?php if ($page < $totalPages): ?>
+                          <a href="orders.php?view=<?= e($filter) ?>&page=<?= $page + 1 ?>">
+                              Next &raquo;
+                          </a>
+                      <?php endif; ?>
+                  </div>
+              </div>
+          <?php endif; ?>
     </section>
 </main>
 
