@@ -256,6 +256,27 @@ $stmt->execute([
     }
 }
 
+// Product inventory pagination.
+$perPage = 20;
+
+$page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+if ($page === false || $page === null || $page < 1) {
+    $page = 1;
+}
+
+$totalProducts = (int) $pdo->query(
+    "SELECT COUNT(*) FROM products"
+)->fetchColumn();
+
+$totalPages = max(1, (int) ceil($totalProducts / $perPage));
+
+if ($page > $totalPages) {
+    $page = $totalPages;
+}
+
+$offset = ($page - 1) * $perPage;
+
 // Load categories for the product form.
 $categoryStmt = $pdo->query(
     "SELECT id, name FROM categories ORDER BY name ASC"
@@ -263,14 +284,22 @@ $categoryStmt = $pdo->query(
 $categories = $categoryStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Load products and their category names.
-$productStmt = $pdo->query(
+// Load only the products required for the current page.
+$productStmt = $pdo->prepare(
     "SELECT p.id, p.name, p.description, p.price, p.pricing_type,
-            p.stock_quantity, p.image, p.status, p.created_at,
+            p.stock_quantity, p.status,
             c.name AS category_name
      FROM products p
      INNER JOIN categories c ON p.category_id = c.id
-     ORDER BY p.id DESC"
+     ORDER BY p.id DESC
+     LIMIT :limit OFFSET :offset"
 );
+
+$productStmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+$productStmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+
+$productStmt->execute();
+
 $products = $productStmt->fetchAll(PDO::FETCH_ASSOC);
 
 function e($value) {
@@ -401,8 +430,11 @@ function e($value) {
         <section class="product-list-section">
             <h2>Product Inventory</h2>
 
-            <p>Total products: <strong><?= count($products) ?></strong></p>
-
+            <p>
+    Showing <strong><?= $totalProducts === 0 ? 0 : $offset + 1 ?></strong>
+    to <strong><?= min($offset + count($products), $totalProducts) ?></strong>
+    of <strong><?= $totalProducts ?></strong> products
+</p>
             <?php if (count($products) === 0): ?>
                 <p>No products have been added yet.</p>
             <?php else: ?>
@@ -483,6 +515,41 @@ function e($value) {
                     </tbody>
                 </table>
             </div>
+
+            <?php if ($totalPages > 1): ?>
+                <?php
+                $startPage = max(1, $page - 2);
+                $endPage = min($totalPages, $page + 2);
+                ?>
+
+                <nav aria-label="Product inventory pagination"
+                     style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:20px 0;">
+
+                    <?php if ($page > 1): ?>
+                        <a class="secondary-button"
+                           href="products.php?page=<?= $page - 1 ?>">
+                            Previous
+                        </a>
+                    <?php endif; ?>
+
+                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                        <a href="products.php?page=<?= $i ?>"
+                           <?= $i === $page
+                               ? 'style="font-weight:700;background:#183F27;color:#fff;padding:8px 12px;border-radius:5px;text-decoration:none;"'
+                               : 'style="padding:8px 12px;border:1px solid #ccc;border-radius:5px;text-decoration:none;"' ?>>
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a class="secondary-button"
+                           href="products.php?page=<?= $page + 1 ?>">
+                            Next
+                        </a>
+                    <?php endif; ?>
+
+                </nav>
+            <?php endif; ?>
 
             <?php endif; ?>
         </section>

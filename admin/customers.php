@@ -63,6 +63,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $back = "customers.php?updated=" . ($newStatus === "active" ? "activated" : "deactivated");
 
+
+            $returnPage = filter_var(
+    $_POST["page"] ?? 1,
+    FILTER_VALIDATE_INT
+);
+
+if ($returnPage === false || $returnPage === null || $returnPage < 1) {
+    $returnPage = 1;
+}
+
+$back .= "&page=" . $returnPage;
+
             // Return to the same search the admin was looking at.
             $returnSearch = mb_substr(trim((string) ($_POST["search"] ?? "")), 0, 100);
 
@@ -82,6 +94,65 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 try {
+    // Build the customer search conditions.
+    $where = " WHERE u.role = 'customer'";
+    $params = [];
+
+    if ($search !== "") {
+        $where .= " AND (
+            u.full_name LIKE :search_name
+            OR u.email LIKE :search_email
+            OR u.phone LIKE :search_phone
+        )";
+
+        $like = "%" . $search . "%";
+
+        $params[":search_name"] = $like;
+        $params[":search_email"] = $like;
+        $params[":search_phone"] = $like;
+    }
+
+    // Calculate summary figures across all matching customers.
+    $summaryStmt = $pdo->prepare("
+        SELECT
+            COUNT(*) AS customers,
+            SUM(CASE WHEN u.status = 'active' THEN 1 ELSE 0 END) AS active,
+            SUM(CASE WHEN EXISTS (
+                SELECT 1 FROM orders o WHERE o.user_id = u.id
+            ) THEN 1 ELSE 0 END) AS with_orders
+        FROM users u
+        $where
+    ");
+
+    $summaryStmt->execute($params);
+    $summary = $summaryStmt->fetch(PDO::FETCH_ASSOC);
+
+    $totals = [
+        "customers" => (int) ($summary["customers"] ?? 0),
+        "active" => (int) ($summary["active"] ?? 0),
+        "with_orders" => (int) ($summary["with_orders"] ?? 0)
+    ];
+
+    // Customer pagination.
+    $perPage = 20;
+    $page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+    if ($page === false || $page === null || $page < 1) {
+        $page = 1;
+    }
+
+    $totalPages = max(
+        1,
+        (int) ceil($totals["customers"] / $perPage)
+    );
+
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Load only the customers required for the current page.
     $sql = "
         SELECT u.id, u.full_name, u.email, u.phone, u.status, u.created_at,
                COUNT(o.id) AS order_count,
@@ -90,46 +161,29 @@ try {
                MAX(o.created_at) AS last_order
         FROM users u
         LEFT JOIN orders o ON o.user_id = u.id
-        WHERE u.role = 'customer'
-    ";
-
-    $params = [];
-
-    if ($search !== "") {
-        $sql .= " AND (u.full_name LIKE :search_name
-                    OR u.email LIKE :search_email
-                    OR u.phone LIKE :search_phone)";
-
-        $like = "%" . $search . "%";
-        $params[":search_name"] = $like;
-        $params[":search_email"] = $like;
-        $params[":search_phone"] = $like;
-    }
-
-    $sql .= "
+        $where
         GROUP BY u.id, u.full_name, u.email, u.phone, u.status, u.created_at
         ORDER BY u.created_at DESC, u.id DESC
+        LIMIT :limit OFFSET :offset
     ";
 
     $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
+
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value, PDO::PARAM_STR);
+    }
+
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+
+    $stmt->execute();
     $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    foreach ($customers as $customer) {
-        $totals["customers"]++;
-
-        if ($customer["status"] === "active") {
-            $totals["active"]++;
-        }
-
-        if ((int) $customer["order_count"] > 0) {
-            $totals["with_orders"]++;
-        }
-    }
 } catch (PDOException $exception) {
     error_log("Admin customers error: " . $exception->getMessage());
     $error = "The customers could not be loaded. Please try again.";
 }
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -243,8 +297,13 @@ try {
                                            value="<?= (int) $customer["id"] ?>">
                                     <input type="hidden" name="new_status"
                                            value="<?= $customer["status"] === "active" ? "inactive" : "active" ?>">
-                                    <input type="hidden" name="search"
-                                           value="<?= e($search) ?>">
+
+                                           <input type="hidden" name="search"
+       value="<?= e($search) ?>">
+
+<input type="hidden" name="page"
+       value="<?= (int) $page ?>">
+
                                     <button type="submit" class="secondary-button">
                                         <?= $customer["status"] === "active" ? "Deactivate" : "Activate" ?>
                                     </button>
@@ -255,6 +314,41 @@ try {
                     </tbody>
                 </table>
             </div>
+
+                        <?php if ($totalPages > 1): ?>
+                <?php
+                $startPage = max(1, $page - 2);
+                $endPage = min($totalPages, $page + 2);
+                ?>
+
+                <nav aria-label="Customer pagination"
+                     style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:20px 0;">
+
+                    <?php if ($page > 1): ?>
+                        <a class="secondary-button"
+                           href="customers.php?page=<?= $page - 1 ?>&search=<?= urlencode($search) ?>">
+                            Previous
+                        </a>
+                    <?php endif; ?>
+
+                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                        <a href="customers.php?page=<?= $i ?>&search=<?= urlencode($search) ?>"
+                           style="<?= $i === $page
+                               ? 'font-weight:700;background:#183F27;color:#fff;padding:8px 12px;border-radius:5px;text-decoration:none;'
+                               : 'padding:8px 12px;border:1px solid #ccc;border-radius:5px;text-decoration:none;' ?>">
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a class="secondary-button"
+                           href="customers.php?page=<?= $page + 1 ?>&search=<?= urlencode($search) ?>">
+                            Next
+                        </a>
+                    <?php endif; ?>
+
+                </nav>
+            <?php endif; ?>
 
             <?php endif; ?>
         </section>

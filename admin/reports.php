@@ -86,7 +86,7 @@ if (($_GET["export"] ?? "") === "orders") {
         fputcsv($out, ["Order", "Placed", "Facility", "Phone", "Status",
                        "Payment method", "Payment status", "Total (KES)"]);
 
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             fputcsv($out, [
                 "HM-" . str_pad((string) $row["id"], 6, "0", STR_PAD_LEFT),
                 $row["created_at"],

@@ -60,6 +60,17 @@ $orders = [];
 $counts = array_fill_keys($statuses, 0);
 $error = "";
 
+$perPage = 20;
+$page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+if ($page === false || $page === null || $page < 1) {
+    $page = 1;
+}
+
+$offset = ($page - 1) * $perPage;
+$totalOrders = 0;
+$totalPages = 1;
+
 try {
     // Count all orders by status for the dashboard summary.
     $countStmt = $pdo->query("
@@ -74,25 +85,7 @@ try {
         }
     }
 
-    $sql = "
-        SELECT
-            o.id,
-            o.order_number,
-            o.facility_name,
-            o.contact_phone,
-            o.total_amount,
-            o.payment_method,
-            o.payment_status,
-            o.status,
-            o.created_at,
-            u.full_name AS customer_name,
-            u.account_type,
-            q.quotation_number,
-            (
-                SELECT COUNT(*)
-                FROM order_items i
-                WHERE i.order_id = o.id
-            ) AS item_count
+        $fromSql = "
         FROM orders o
         INNER JOIN users u ON u.id = o.user_id
         LEFT JOIN quotations q ON q.id = o.quotation_id
@@ -112,20 +105,71 @@ try {
             OR u.full_name LIKE :search_name
             OR o.contact_phone LIKE :search_phone
         )";
+
         $searchTerm = "%" . $search . "%";
         $params[":search_order"] = $searchTerm;
         $params[":search_name"] = $searchTerm;
         $params[":search_phone"] = $searchTerm;
     }
 
+    $whereSql = "";
+
     if (!empty($conditions)) {
-        $sql .= " WHERE " . implode(" AND ", $conditions);
+        $whereSql = " WHERE " . implode(" AND ", $conditions);
     }
 
-    $sql .= " ORDER BY o.id DESC";
+    // Count all records matching the selected filters.
+    $countStmt = $pdo->prepare(
+        "SELECT COUNT(*) " . $fromSql . $whereSql
+    );
+
+    $countStmt->execute($params);
+    $totalOrders = (int) $countStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($totalOrders / $perPage));
+
+    // Keep the requested page within the available range.
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve only the records required for the current page.
+    $sql = "
+        SELECT
+            o.id,
+            o.order_number,
+            o.facility_name,
+            o.contact_phone,
+            o.total_amount,
+            o.payment_method,
+            o.payment_status,
+            o.status,
+            o.created_at,
+            u.full_name AS customer_name,
+            u.account_type,
+            q.quotation_number,
+            (
+                SELECT COUNT(*)
+                FROM order_items i
+                WHERE i.order_id = o.id
+            ) AS item_count
+        " . $fromSql . $whereSql . "
+        ORDER BY o.id DESC
+        LIMIT :limit OFFSET :offset
+    ";
 
     $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
+
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value, PDO::PARAM_STR);
+    }
+
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+
+    $stmt->execute();
     $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $exception) {
@@ -215,7 +259,11 @@ try {
                 <?php endforeach; ?>
             </p>
 
-            <p>Showing: <strong><?= count($orders) ?></strong> matching order(s)</p>
+           <p>
+    Showing <strong><?= $totalOrders === 0 ? 0 : $offset + 1 ?></strong>
+    to <strong><?= min($offset + count($orders), $totalOrders) ?></strong>
+    of <strong><?= $totalOrders ?></strong> matching order(s)
+</p>
 
             <?php if (count($orders) === 0): ?>
                 <p>No orders found.</p>
@@ -278,6 +326,51 @@ try {
                     </tbody>
                 </table>
             </div>
+            <?php if ($totalPages > 1): ?>
+                <?php
+                $pageParams = [];
+
+                if ($filter !== "") {
+                    $pageParams["status"] = $filter;
+                }
+
+                if ($search !== "") {
+                    $pageParams["search"] = $search;
+                }
+
+                $pageUrl = "orders.php?" . http_build_query($pageParams);
+                $startPage = max(1, $page - 2);
+                $endPage = min($totalPages, $page + 2);
+                ?>
+
+                <nav aria-label="Orders pagination"
+                     style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:20px 0;">
+
+                    <?php if ($page > 1): ?>
+                        <a class="secondary-button"
+                           href="<?= e($pageUrl . "&page=" . ($page - 1)) ?>">
+                            Previous
+                        </a>
+                    <?php endif; ?>
+
+                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                        <a href="<?= e($pageUrl . "&page=" . $i) ?>"
+                           <?= $i === $page
+                               ? 'style="font-weight:700;background:#183F27;color:#fff;padding:8px 12px;border-radius:5px;text-decoration:none;"'
+                               : 'style="padding:8px 12px;border:1px solid #ccc;border-radius:5px;text-decoration:none;"' ?>>
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a class="secondary-button"
+                           href="<?= e($pageUrl . "&page=" . ($page + 1)) ?>">
+                            Next
+                        </a>
+                    <?php endif; ?>
+
+                </nav>
+            <?php endif; ?>
 
             <?php endif; ?>
         </section>
