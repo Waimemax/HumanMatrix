@@ -75,10 +75,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 header("Location: facilities.php?added=1");
                 exit;
             }
-
             if ($action === "toggle") {
-                $id = filter_var($_POST["facility_id"] ?? "", FILTER_VALIDATE_INT);
-                $newStatus = $_POST["new_status"] ?? "";
+              $id = filter_var($_POST["facility_id"] ?? "", FILTER_VALIDATE_INT);
+              $newStatus = $_POST["new_status"] ?? "";
+
+              $returnPage = filter_var($_POST["page"] ?? 1, FILTER_VALIDATE_INT);
+
+            if ($returnPage === false || $returnPage === null || $returnPage < 1) {
+            $returnPage = 1;
+         }
 
                 if (
                     $id === false || $id === null || $id < 1 ||
@@ -90,7 +95,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $stmt = $pdo->prepare("UPDATE facilities SET status = ? WHERE id = ?");
                 $stmt->execute([$newStatus, $id]);
 
-                header("Location: facilities.php?updated=1");
+                header("Location: facilities.php?updated=1&page=" . $returnPage);
                 exit;
             }
 
@@ -105,17 +110,52 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $facilities = [];
+$totalFacilities = 0;
 
 try {
-    $facilities = $pdo->query("
+    // Count all registered facilities.
+    $totalFacilities = (int) $pdo->query(
+        "SELECT COUNT(*) FROM facilities"
+    )->fetchColumn();
+
+    // Facilities pagination.
+    $perPage = 20;
+    $page = filter_input(INPUT_GET, "page", FILTER_VALIDATE_INT);
+
+    if ($page === false || $page === null || $page < 1) {
+        $page = 1;
+    }
+
+    $totalPages = max(
+        1,
+        (int) ceil($totalFacilities / $perPage)
+    );
+
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+
+    $offset = ($page - 1) * $perPage;
+
+    // Load only facilities for the current page.
+    $facilityStmt = $pdo->prepare("
         SELECT id, name, phone, address, status, created_at
         FROM facilities
         ORDER BY name ASC
-    ")->fetchAll(PDO::FETCH_ASSOC);
+        LIMIT :limit OFFSET :offset
+    ");
+
+    $facilityStmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $facilityStmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+
+    $facilityStmt->execute();
+    $facilities = $facilityStmt->fetchAll(PDO::FETCH_ASSOC);
+
 } catch (PDOException $exception) {
     error_log("Facilities list error: " . $exception->getMessage());
     $error = $error !== "" ? $error : "The facilities could not be loaded. Has the SQL been run?";
 }
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -181,7 +221,7 @@ try {
 
         <section class="product-list-section">
             <h2>Facilities</h2>
-            <p>Total facilities: <strong><?= count($facilities) ?></strong></p>
+            <p>Total facilities: <strong><?= $totalFacilities ?></strong></p>
 
             <?php if (count($facilities) === 0): ?>
                 <p>No facilities have been added yet.</p>
@@ -216,6 +256,7 @@ try {
                                     <input type="hidden" name="csrf_token"
                                            value="<?= e($_SESSION["csrf_token"]) ?>">
                                     <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="page" value="<?= (int) $page ?>">
                                     <input type="hidden" name="facility_id"
                                            value="<?= (int) $facility["id"] ?>">
                                     <input type="hidden" name="new_status"
@@ -229,7 +270,36 @@ try {
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-            </div>
+
+                            </div>
+
+            <?php if ($totalPages > 1): ?>
+                <div class="pagination">
+
+                    <?php if ($page > 1): ?>
+                        <a href="facilities.php?page=<?= $page - 1 ?>"
+                           class="secondary-button">Previous</a>
+                    <?php endif; ?>
+
+                    <?php
+                    $startPage = max(1, $page - 2);
+                    $endPage = min($totalPages, $page + 2);
+                    ?>
+
+                    <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                        <a href="facilities.php?page=<?= $i ?>"
+                           class="<?= $i === $page ? 'primary-button' : 'secondary-button' ?>">
+                            <?= $i ?>
+                        </a>
+                    <?php endfor; ?>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a href="facilities.php?page=<?= $page + 1 ?>"
+                           class="secondary-button">Next</a>
+                    <?php endif; ?>
+
+                </div>
+            <?php endif; ?>
 
             <?php endif; ?>
         </section>
