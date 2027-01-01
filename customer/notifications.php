@@ -86,19 +86,52 @@ $notifications = [];
 $unreadCount = 0;
 $loadError = false;
 
+$perPage = 20;
+$page = isset($_GET["page"]) && is_scalar($_GET["page"])
+    ? max(1, (int) $_GET["page"])
+    : 1;
+
+$totalNotifications = 0;
+$totalPages = 1;
+
 try {
+    // Count all notifications belonging to this customer.
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM notifications
+        WHERE user_id = :user_id
+    ");
+    $countStmt->execute([":user_id" => $userId]);
+
+    $totalNotifications = (int) $countStmt->fetchColumn();
+    $totalPages = max(1, (int) ceil($totalNotifications / $perPage));
+
+    // Keep the requested page within the available range.
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve notifications for the current page.
     $stmt = $pdo->prepare("
         SELECT id, title, message, is_read, created_at
         FROM notifications
         WHERE user_id = :user_id
         ORDER BY id DESC
-        LIMIT 50
+        LIMIT :limit OFFSET :offset
     ");
-    $stmt->execute([":user_id" => $userId]);
+
+    $stmt->bindValue(":user_id", $userId, PDO::PARAM_INT);
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
     $notifications = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $unreadCount = unreadNotificationCount($pdo, $userId);
+
 } catch (PDOException $exception) {
+    error_log("HumanMatrix notifications load error: " . $exception->getMessage());
+    $loadError = true;
+}catch (PDOException $exception) {
     error_log("HumanMatrix notifications load error: " . $exception->getMessage());
     $loadError = true;
 }
@@ -215,6 +248,43 @@ try {
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
+
+                <?php if (!$loadError && $totalPages > 1): ?>
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                gap:12px;
+                flex-wrap:wrap;
+                margin-top:24px;
+            ">
+                <span>
+                    Showing <?= (int) (($page - 1) * $perPage + 1) ?>
+                    –
+                    <?= (int) min($page * $perPage, $totalNotifications) ?>
+                    of <?= (int) $totalNotifications ?> notifications
+                </span>
+
+                <div style="display:flex;gap:12px;align-items:center;">
+                    <?php if ($page > 1): ?>
+                        <a href="notifications.php?page=<?= $page - 1 ?>">
+                            &laquo; Previous
+                        </a>
+                    <?php endif; ?>
+
+                    <span>
+                        Page <?= (int) $page ?> of <?= (int) $totalPages ?>
+                    </span>
+
+                    <?php if ($page < $totalPages): ?>
+                        <a href="notifications.php?page=<?= $page + 1 ?>">
+                            Next &raquo;
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+
     </section>
 </main>
 

@@ -50,7 +50,32 @@ $unreadCount = unreadNotificationCount($pdo, $userId);
 $quotations = [];
 $error = false;
 
+$perPage = 20;
+$page = isset($_GET["page"]) && is_scalar($_GET["page"])
+    ? max(1, (int) $_GET["page"])
+    : 1;
+
+$totalQuotations = 0;
+$totalPages = 1;
 try {
+    // Count quotations belonging to the logged-in customer.
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM quotations q
+        INNER JOIN product_enquiries e ON e.id = q.enquiry_id
+        WHERE e.user_id = :user_id
+          AND q.status <> 'draft'
+    ");
+    $countStmt->execute([":user_id" => $userId]);
+
+    $totalQuotations = (int) $countStmt->fetchColumn();
+    $totalPages = max(1, (int) ceil($totalQuotations / $perPage));
+
+    // Keep the requested page within the available range.
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $perPage;
+
+    // Retrieve only quotations for the current page.
     $stmt = $pdo->prepare("
         SELECT
             q.id,
@@ -68,10 +93,14 @@ try {
         WHERE e.user_id = :user_id
           AND q.status <> 'draft'
         ORDER BY q.id DESC
-        LIMIT 100
+        LIMIT :limit OFFSET :offset
     ");
 
-    $stmt->execute([":user_id" => $userId]);
+    $stmt->bindValue(":user_id", $userId, PDO::PARAM_INT);
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
     $quotations = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $exception) {
@@ -135,9 +164,9 @@ try {
             <div>
                 <h2>Your Quotations</h2>
                 <p>
-                    <?= count($quotations) ?>
-                    quotation<?= count($quotations) === 1 ? "" : "s" ?>
-                    displayed.
+                    <?= (int) $totalQuotations ?>
+quotation<?= $totalQuotations === 1 ? "" : "s" ?>
+available.
                 </p>
             </div>
         </div>
@@ -266,6 +295,42 @@ try {
             </div>
 
         <?php endif; ?>
+
+                  <?php if (!$error && $totalPages > 1): ?>
+              <div style="
+                  display:flex;
+                  justify-content:space-between;
+                  align-items:center;
+                  gap:12px;
+                  flex-wrap:wrap;
+                  margin-top:24px;
+              ">
+                  <span>
+                      Showing <?= (int) (($page - 1) * $perPage + 1) ?>
+                      –
+                      <?= (int) min($page * $perPage, $totalQuotations) ?>
+                      of <?= (int) $totalQuotations ?> quotations
+                  </span>
+
+                  <div style="display:flex;gap:12px;align-items:center;">
+                      <?php if ($page > 1): ?>
+                          <a href="my_quotations.php?page=<?= $page - 1 ?>">
+                              &laquo; Previous
+                          </a>
+                      <?php endif; ?>
+
+                      <span>
+                          Page <?= (int) $page ?> of <?= (int) $totalPages ?>
+                      </span>
+
+                      <?php if ($page < $totalPages): ?>
+                          <a href="my_quotations.php?page=<?= $page + 1 ?>">
+                              Next &raquo;
+                          </a>
+                      <?php endif; ?>
+                  </div>
+              </div>
+          <?php endif; ?>
 
         <p style="margin-top:24px;">
             <a href="my_enquiries.php">View my enquiries</a>
