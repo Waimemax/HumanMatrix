@@ -56,7 +56,31 @@ $unreadCount = unreadNotificationCount($pdo, $userId);
 $enquiries = [];
 $error = false;
 
+$perPage = 20;
+$page = isset($_GET["page"]) && is_scalar($_GET["page"])
+    ? max(1, (int) $_GET["page"])
+    : 1;
+
+$totalEnquiries = 0;
+$totalPages = 1;
+
 try {
+    // Count all enquiries belonging to the logged-in customer.
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM product_enquiries
+        WHERE user_id = :user_id
+    ");
+    $countStmt->execute([":user_id" => $userId]);
+
+    $totalEnquiries = (int) $countStmt->fetchColumn();
+    $totalPages = max(1, (int) ceil($totalEnquiries / $perPage));
+
+    // Keep the requested page within the available range.
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $perPage;
+
+    // Load only enquiries for the current page.
     $stmt = $pdo->prepare("
         SELECT
             e.id,
@@ -73,10 +97,14 @@ try {
         FROM product_enquiries e
         WHERE e.user_id = :user_id
         ORDER BY e.id DESC
-        LIMIT 100
+        LIMIT :limit OFFSET :offset
     ");
 
-    $stmt->execute([":user_id" => $userId]);
+    $stmt->bindValue(":user_id", $userId, PDO::PARAM_INT);
+    $stmt->bindValue(":limit", $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(":offset", $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
     $enquiries = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $exception) {
@@ -139,9 +167,9 @@ try {
             <div>
                 <h2>Your Submitted Enquiries</h2>
                 <p>
-                    <?= count($enquiries) ?>
-                    enquiry<?= count($enquiries) === 1 ? "" : "ies" ?>
-                    displayed.
+                  <?= (int) $totalEnquiries ?>
+enquir<?= $totalEnquiries === 1 ? "y" : "ies" ?>
+submitted.
                 </p>
             </div>
         </div>
@@ -254,6 +282,41 @@ try {
             </div>
 
         <?php endif; ?>
+                  <?php if (!$error && $totalPages > 1): ?>
+              <div style="
+                  display:flex;
+                  justify-content:space-between;
+                  align-items:center;
+                  gap:12px;
+                  flex-wrap:wrap;
+                  margin-top:24px;
+              ">
+                  <span>
+                      Showing <?= (int) (($page - 1) * $perPage + 1) ?>
+                      –
+                      <?= (int) min($page * $perPage, $totalEnquiries) ?>
+                      of <?= (int) $totalEnquiries ?> enquiries
+                  </span>
+
+                  <div style="display:flex;gap:12px;align-items:center;">
+                      <?php if ($page > 1): ?>
+                          <a href="my_enquiries.php?page=<?= $page - 1 ?>">
+                              &laquo; Previous
+                          </a>
+                      <?php endif; ?>
+
+                      <span>
+                          Page <?= (int) $page ?> of <?= (int) $totalPages ?>
+                      </span>
+
+                      <?php if ($page < $totalPages): ?>
+                          <a href="my_enquiries.php?page=<?= $page + 1 ?>">
+                              Next &raquo;
+                          </a>
+                      <?php endif; ?>
+                  </div>
+              </div>
+          <?php endif; ?>
 
         <p style="margin-top:24px;">
             <a href="product.php">Continue browsing equipment</a>
