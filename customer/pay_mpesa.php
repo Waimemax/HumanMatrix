@@ -67,74 +67,136 @@ try {
         }
     }
 
-    if ($mode === "form" && $order && $_SERVER["REQUEST_METHOD"] === "POST") {
-        $token = $_POST["csrf_token"] ?? "";
+   if ($mode === "form" && $order && $_SERVER["REQUEST_METHOD"] === "POST") {
+    $token = $_POST["csrf_token"] ?? "";
 
-        if (!is_string($token) || !hash_equals($_SESSION["csrf_token"], $token)) {
-            $error = "Invalid form submission. Please refresh the page and try again.";
-        } elseif (!mpesaOrderPayable($order)) {
-            $error = $order["payment_status"] === "paid"
-                ? "This order has already been paid."
-                : "This order cannot be paid with M-Pesa.";
+    if (!is_string($token) || !hash_equals($_SESSION["csrf_token"], $token)) {
+        $error = "Invalid form submission. Please refresh the page and try again.";
+    } else {
+        $phone = mpesaNormalizePhone((string) ($_POST["phone"] ?? ""));
+
+        if ($phone === null) {
+            $error = "Enter a valid Safaricom number, such as 0712 345 678.";
         } else {
-            $phone = mpesaNormalizePhone((string) ($_POST["phone"] ?? ""));
+            $lockName = "hm_mpesa_" . $orderId;
+            $lockAcquired = false;
+            $redirectPaymentId = null;
 
-            if ($phone === null) {
-                $error = "Enter a valid Safaricom number, such as 0712 345 678.";
-            } else {
-                // A request sent in the last 90 seconds is still waiting: go back to it.
-                $recent = $pdo->prepare("
-                    SELECT id FROM mpesa_payments
-                    WHERE order_id = :order_id AND status = 'pending' AND created_at >= :since
-                    ORDER BY id DESC LIMIT 1
-                ");
-                $recent->execute([":order_id" => $orderId, ":since" => date("Y-m-d H:i:s", time() - 90)]);
-                $existingId = $recent->fetchColumn();
+            try {
+                // Serialize payment requests for this order.
+                $lockStmt = $pdo->prepare("SELECT GET_LOCK(:lock_name, 10)");
+                $lockStmt->execute([":lock_name" => $lockName]);
+                $lockAcquired = ((int) $lockStmt->fetchColumn() === 1);
 
-                // No more than 5 requests for one order per hour.
-                $count = $pdo->prepare("SELECT COUNT(*) FROM mpesa_payments WHERE order_id = :order_id AND created_at >= :since");
-                $count->execute([":order_id" => $orderId, ":since" => date("Y-m-d H:i:s", time() - 3600)]);
-
-                if ($existingId) {
-                    header("Location: pay_mpesa.php?payment_id=" . (int) $existingId);
-                    exit;
-                }
-
-                if ((int) $count->fetchColumn() >= 5) {
-                    $error = "Too many payment attempts for this order. Please wait an hour or contact HumanMatrix.";
+                if (!$lockAcquired) {
+                    $error = "Another payment request is being processed. Please try again shortly.";
                 } else {
-                    $amount = mpesaAmountFor($order);
-                    $reference = "HM-" . str_pad((string) $orderId, 6, "0", STR_PAD_LEFT);
-                    $push = mpesaStkPush($phone, $amount, $reference);
+                    // Recheck the order after obtaining the lock.
+                    $orderStmt = $pdo->prepare("
+                        SELECT id, facility_name, contact_phone, total_amount,
+                               status, payment_method, payment_status
+                        FROM orders
+                        WHERE id = :id AND user_id = :user_id
+                        LIMIT 1
+                    ");
+                    $orderStmt->execute([
+                        ":id" => $orderId,
+                        ":user_id" => $userId
+                    ]);
+                    $lockedOrder = $orderStmt->fetch(PDO::FETCH_ASSOC);
 
-                    if (!$push["ok"]) {
-                        $error = $push["message"];
+                    if (!$lockedOrder || !mpesaOrderPayable($lockedOrder)) {
+                        $error = !$lockedOrder
+                            ? "Order not found."
+                            : ($lockedOrder["payment_status"] === "paid"
+                                ? "This order has already been paid."
+                                : "This order cannot be paid with M-Pesa.");
                     } else {
-                        $now = date("Y-m-d H:i:s");
-                        $insert = $pdo->prepare("
-                            INSERT INTO mpesa_payments
-                                (order_id, user_id, phone, amount, merchant_request_id,
-                                 checkout_request_id, status, created_at, updated_at)
-                            VALUES
-                                (:order_id, :user_id, :phone, :amount, :merchant,
-                                 :checkout, 'pending', :now, :now2)
+                        // Recheck for a recent pending payment.
+                        $recent = $pdo->prepare("
+                            SELECT id
+                            FROM mpesa_payments
+                            WHERE order_id = :order_id
+                              AND status = 'pending'
+                              AND created_at >= :since
+                            ORDER BY id DESC
+                            LIMIT 1
                         ");
-                        $insert->execute([
+                        $recent->execute([
                             ":order_id" => $orderId,
-                            ":user_id"  => $userId,
-                            ":phone"    => $phone,
-                            ":amount"   => $amount,
-                            ":merchant" => $push["merchant_id"],
-                            ":checkout" => $push["checkout_id"],
-                            ":now"      => $now,
-                            ":now2"     => $now,
+                            ":since" => date("Y-m-d H:i:s", time() - 90)
                         ]);
 
-                        header("Location: pay_mpesa.php?payment_id=" . (int) $pdo->lastInsertId());
-                        exit;
+                        $existingId = $recent->fetchColumn();
+
+                        if ($existingId) {
+                            $redirectPaymentId = (int) $existingId;
+                        } else {
+                            // Preserve the limit of five attempts per hour.
+                            $count = $pdo->prepare("
+                                SELECT COUNT(*)
+                                FROM mpesa_payments
+                                WHERE order_id = :order_id
+                                  AND created_at >= :since
+                            ");
+                            $count->execute([
+                                ":order_id" => $orderId,
+                                ":since" => date("Y-m-d H:i:s", time() - 3600)
+                            ]);
+
+                            if ((int) $count->fetchColumn() >= 5) {
+                                $error = "Too many payment attempts for this order. Please wait an hour or contact HumanMatrix.";
+                            } else {
+                                $amount = mpesaAmountFor($lockedOrder);
+                                $reference = "HM-" . str_pad((string) $orderId, 6, "0", STR_PAD_LEFT);
+
+                                $push = mpesaStkPush($phone, $amount, $reference);
+
+                                if (!$push["ok"]) {
+                                    $error = $push["message"];
+                                } else {
+                                    $now = date("Y-m-d H:i:s");
+
+                                    $insert = $pdo->prepare("
+                                        INSERT INTO mpesa_payments
+                                            (order_id, user_id, phone, amount,
+                                             merchant_request_id, checkout_request_id,
+                                             status, created_at, updated_at)
+                                        VALUES
+                                            (:order_id, :user_id, :phone, :amount,
+                                             :merchant, :checkout, 'pending', :now, :now2)
+                                    ");
+
+                                    $insert->execute([
+                                        ":order_id" => $orderId,
+                                        ":user_id" => $userId,
+                                        ":phone" => $phone,
+                                        ":amount" => $amount,
+                                        ":merchant" => $push["merchant_id"],
+                                        ":checkout" => $push["checkout_id"],
+                                        ":now" => $now,
+                                        ":now2" => $now
+                                    ]);
+
+                                    $redirectPaymentId = (int) $pdo->lastInsertId();
+                                }
+                            }
+                        }
                     }
                 }
+            } finally {
+                // Always release the advisory lock before redirecting.
+                if ($lockAcquired) {
+                    $release = $pdo->prepare("SELECT RELEASE_LOCK(:lock_name)");
+                    $release->execute([":lock_name" => $lockName]);
+                }
             }
+
+            if ($redirectPaymentId !== null) {
+                header("Location: pay_mpesa.php?payment_id=" . $redirectPaymentId);
+                exit;
+            }
+                  }
         }
     }
 } catch (PDOException $exception) {
