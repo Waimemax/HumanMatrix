@@ -233,6 +233,22 @@ $inputStyle = "width:100%; padding:10px; border:1px solid #ccd5df; border-radius
                         <a href="order.php?id=<?= (int) $order["id"] ?>">Back to my order</a>
                     </p>
                 </div>
+
+                <div id="state-review" style="display:none;">
+    <h3 style="margin-top:0; color:#b45309;">
+        Payment under review
+    </h3>
+    <p>
+        Your payment requires verification by the HumanMatrix
+        administration team. Please do not make another payment
+        until the review is completed.
+    </p>
+    <p>
+        <a href="order.php?id=<?= (int) $order["id"] ?>">
+            Back to my order
+        </a>
+    </p>
+</div>
             </div>
 
             <script>
@@ -241,16 +257,18 @@ $inputStyle = "width:100%; padding:10px; border:1px solid #ccd5df; border-radius
                     var waiting = document.getElementById("state-waiting");
                     var success = document.getElementById("state-success");
                     var failed = document.getElementById("state-failed");
+                    var review = document.getElementById("state-review");
                     var dots = document.getElementById("dots");
                     var tick = 0;
                     var timer = null;
 
                     function show(el) {
-                        waiting.style.display = "none";
-                        success.style.display = "none";
-                        failed.style.display = "none";
-                        el.style.display = "block";
-                    }
+    waiting.style.display = "none";
+    success.style.display = "none";
+    failed.style.display = "none";
+    review.style.display = "none";
+    el.style.display = "block";
+}
 
                     function check() {
                         fetch(url, { credentials: "same-origin", cache: "no-store" })
@@ -269,6 +287,10 @@ $inputStyle = "width:100%; padding:10px; border:1px solid #ccd5df; border-radius
                                         data.message || "The payment was not completed.";
                                     show(failed);
                                 }
+
+                                } else if (data.status === "review") {
+    clearInterval(timer);
+    show(review);
                             })
                             .catch(function () { /* try again on the next tick */ });
                     }

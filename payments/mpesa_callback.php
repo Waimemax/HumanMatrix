@@ -11,6 +11,16 @@ require_once "../includes/mpesa_helper.php";
 
 header("Content-Type: application/json");
 
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    header("Allow: POST");
+    echo json_encode([
+        "ResultCode" => 1,
+        "ResultDesc" => "Method not allowed"
+    ]);
+    exit;
+}
+
 function acknowledge(): void
 {
     echo json_encode(["ResultCode" => 0, "ResultDesc" => "Accepted"]);

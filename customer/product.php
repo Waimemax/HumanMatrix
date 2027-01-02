@@ -25,7 +25,9 @@ $cartMessageType = $_SESSION["cart_message_type"] ?? "success";
 unset($_SESSION["cart_message"], $_SESSION["cart_message_type"]);
 
 require_once "../includes/logout_form.php";
-require_once "../config/database.php";
+require_once __DIR__ . "/../config/database.php";
+
+
 require_once "../includes/notifications.php";
 
 $unreadCount = unreadNotificationCount($pdo, (int) ($_SESSION["user_id"] ?? 0));
